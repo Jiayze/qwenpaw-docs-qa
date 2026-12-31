@@ -39,7 +39,7 @@ jobs:
           export LOCK=bb602f91d8b2c441d54f2c13eb5935133ce2f12c
           test "$(node --version)" = v22.23.4
           test "$(pnpm --version)" = 9.15.9
-          test "$(git rev-parse HEAD^)" = a9b294939b700a37697bf80cebd2d86bbd539590
+          test "$(git rev-parse HEAD^)" = 6266047d8ad000df70ea2e41623df59ae8471d90
           git diff --name-only HEAD^ HEAD | diff - <(printf '%s\n' .github/workflows/docs-qa.yml)
           git init -q "$QA_UPSTREAM"
           git -C "$QA_UPSTREAM" remote add origin https://github.com/agentscope-ai/QwenPaw.git
@@ -73,7 +73,7 @@ jobs:
           test -s "$QA_TMP/fonts.txt" || { echo 'QA_ENV_HOLD CJK fonts unavailable' >&2; exit 1; }
           printf 'QA_ENV_CJK_READY %s matching font entries\n' "$(wc -l < "$QA_TMP/fonts.txt")"
           cat > "$QA_TMP/qa.py" <<'PY'
-          import base64, difflib, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.request
+          import base64, difflib, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
           root=pathlib.Path(os.environ["QA_UPSTREAM"])
           qa=pathlib.Path(os.environ["QA_DIR"])
           tmp=pathlib.Path(os.environ["QA_TMP"])
@@ -128,9 +128,18 @@ jobs:
               req=urllib.request.Request(url,data=payload,method=method,headers={"Content-Type":"application/json"})
               with opener.open(req,timeout=25) as r: return r.read()
           def wd(method,path,data=None):
-              response=json.loads(request(webdriver+path,method,data))
+              try:
+                  response=json.loads(request(webdriver+path,method,data))
+              except urllib.error.HTTPError as exc:
+                  try:
+                      error=json.loads(exc.read(65536)).get("value",{})
+                      print("QA_WEBDRIVER_HTTP_ERROR",exc.code,str(error.get("error",""))[:80],str(error.get("message","")).split("\n")[0][:300],flush=True)
+                  except (ValueError,AttributeError):
+                      print("QA_WEBDRIVER_HTTP_ERROR",exc.code,"non-JSON response",flush=True)
+                  raise
               value=response["value"]
-              if isinstance(value,dict) and "error" in value: raise RuntimeError(str(value))
+              if isinstance(value,dict) and "error" in value:
+                  raise RuntimeError(str(value.get("error",""))[:80]+": "+str(value.get("message","")).split("\n")[0][:300])
               return value
           def wait(fn,label,seconds=75):
               deadline=time.monotonic()+seconds
@@ -146,6 +155,7 @@ jobs:
               md=request(origin+"/docs/"+name)
               wanted=files[name][revision=="candidate"]
               require(blob(md)==wanted,"served markdown hash mismatch "+name)
+              print("QA_SERVED_MD",revision,name,wanted,flush=True)
           def snapshot(call):
               return call("""
                 const a=document.querySelector('article.docs-content');
@@ -172,7 +182,7 @@ jobs:
              "--disable-sync","--disable-component-update","--no-first-run",
              "--disable-dev-shm-usage","--proxy-server=http://127.0.0.1:1",
              "--proxy-bypass-list=localhost;127.0.0.1;img.alicdn.com",
-             "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE img.alicdn.com"
+             "--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE img.alicdn.com"
           ]}
           server=subprocess.Popen([sys.executable,"-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(static)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
           driver=subprocess.Popen([os.environ["CD"],"--port="+str(driverport),"--allowed-ips=127.0.0.1"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -220,6 +230,7 @@ jobs:
               require(not all(norm(p) in norm(old["text"]) for p in expected[name]),name+" baseline negative control failed")
           try:
               wait(lambda:request(origin+"/docs/mcp/"),"server")
+              print("QA_STATIC_LOCAL_READY",revision,flush=True)
               wait(lambda:wd("GET","/status")["ready"],"driver")
               for slug in ("mcp","console"):
                   require((static/"docs"/slug/"index.html").is_file(),"missing exported HTML "+slug)
@@ -232,6 +243,7 @@ jobs:
                       eid=el["element-6066-11e4-a52e-4f735466cecf"]
                       wd("POST",prefix+"/element/"+eid+"/click",{})
                   try:
+                      print("QA_NAVIGATE",revision,slug,flush=True)
                       wd("POST",prefix+"/url",{"url":origin+"/docs/"+slug+"/"})
                       for lang in ("en","zh"):
                           name=slug+"."+lang+".md"
