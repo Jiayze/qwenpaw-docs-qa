@@ -1,4 +1,4 @@
-name: Bilingual documentation QA
+name: Independent frontend QA
 on:
   push:
     branches: [main]
@@ -6,20 +6,38 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: docs-qa
+  group: independent-frontend-qa
   cancel-in-progress: false
 jobs:
-  docs:
+  frontend:
     if: github.repository == 'Jiayze/qwenpaw-docs-qa' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - candidate: 9229-a4
+            patch: candidate/9229-a4.patch
+            bytes: 7042
+            sha256: 4A1911E9C4E7ECF82B0DB67F9D865D015C7390DFEA9BC3A54C1C67F20ADD71FE
+            tree: 18a51aca8af1cc082f5f4579c239e1f173b8c18f
+          - candidate: 9374-a9
+            patch: candidate/9374-a9.patch
+            bytes: 106641
+            sha256: CC983A1DB4984F78AC157222B8B188C91BA67059A1B5FC10976CF40226707D3E
+            tree: 594a124e2c18da8f8ebe248d6cd752b4428cc892
     env:
-      CI: "true"
-      NEXT_TELEMETRY_DISABLED: "1"
+      QA_ID: ${{ matrix.candidate }}
+      QA_PATCH: ${{ matrix.patch }}
+      QA_PATCH_BYTES: ${{ matrix.bytes }}
+      QA_PATCH_SHA256: ${{ matrix.sha256 }}
+      QA_TREE: ${{ matrix.tree }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -28,368 +46,182 @@ jobs:
         with:
           version: 9.15.9
           run_install: false
-      - name: Build and inspect only the four approved documentation pages
+      - name: Verify and materialize exactly one candidate
         shell: bash
         run: |
           set -euo pipefail
-          export QA_DIR="$GITHUB_WORKSPACE"
-          export QA_TMP="$(mktemp -d)"
-          export QA_UPSTREAM="$QA_TMP/upstream"
-          export BASE=f1489f0daef7396e40e1fb9b1ca8a9f9ce4266a8
-          export LOCK=bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          BASE=f1489f0daef7396e40e1fb9b1ca8a9f9ce4266a8
+          BASE_TREE=ddd06c96eee5f334d989c6ee9c53271b910360e7
+          QA_PREVIOUS=a44496a437430112d6566e6bf3e2e6bd1174d8b6
+          QA_PATCH_PARENT=e37b09011421714f4fda07015cd0727daba4df1c
+          QA_ROOT="$RUNNER_TEMP/frontend-$QA_ID"
+          SRC="$QA_ROOT/upstream"
           test "$(node --version)" = v22.23.4
+          test "$(npm --version)" = 10.9.9
           test "$(pnpm --version)" = 9.15.9
-          test "$(git rev-parse HEAD^)" = 32495d4d99d4647c3f74032cfa3d375b82373c8d
+          test ! -e "$QA_ROOT"
+          mkdir -p "$SRC" "$QA_ROOT/home" "$QA_ROOT/tmp"
+          # Only the two explicitly approved patch files and the unique workflow
+          # may differ from the existing successful docs-QA repository revision.
+          test "$(git rev-parse HEAD^)" = "$QA_PATCH_PARENT"
+          git merge-base --is-ancestor "$QA_PREVIOUS" "$QA_PATCH_PARENT"
+          test "$(git rev-list --count "$QA_PREVIOUS..$QA_PATCH_PARENT")" = 2
+          git diff --name-only "$QA_PREVIOUS" "$QA_PATCH_PARENT" | LC_ALL=C sort | diff - <(printf '%s\n' candidate/9229-a4.patch candidate/9374-a9.patch | LC_ALL=C sort)
           git diff --name-only HEAD^ HEAD | diff - <(printf '%s\n' .github/workflows/docs-qa.yml)
-          git init -q "$QA_UPSTREAM"
-          git -C "$QA_UPSTREAM" remote add origin https://github.com/agentscope-ai/QwenPaw.git
-          GIT_TERMINAL_PROMPT=0 git -C "$QA_UPSTREAM" -c credential.helper= fetch --depth=1 --no-tags origin "$BASE"
-          git -C "$QA_UPSTREAM" checkout --detach FETCH_HEAD
-          test "$(git -C "$QA_UPSTREAM" rev-parse HEAD)" = "$BASE"
-          test "$(git -C "$QA_UPSTREAM" rev-parse HEAD^{tree})" = ddd06c96eee5f334d989c6ee9c53271b910360e7
-          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
-          test "$(cat "$QA_UPSTREAM/.nvmrc")" = 22.23.4
-          test "$(git -C "$QA_UPSTREAM" status --porcelain)" = ""
-          export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_ANON_KEY='' VITE_SUPABASE_URL='' VITE_SUPABASE_ANON_KEY='' NEXT_PUBLIC_BASE_PATH='' VITE_BASE_PATH=''
-          export CD="$(command -v chromedriver || true)"
-          if [ -z "$CD" ]; then CD="$CHROMEWEBDRIVER/chromedriver"; fi
-          test -x "$CD"
-          export CHROME="$(command -v google-chrome)"
-          "$CD" --version
-          "$CHROME" --version
-          test "$("$CD" --version | awk '{print $2}' | cut -d. -f1-3)" = "$("$CHROME" --version | awk '{print $NF}' | cut -d. -f1-3)"
-          echo QA_ENV_BROWSER_MATCH
-          if ! fc-list :lang=zh > "$QA_TMP/fonts.txt"; then
-            echo 'QA_ENV_HOLD fontconfig query failed' >&2
+          git diff --name-only "$QA_PREVIOUS" HEAD | LC_ALL=C sort | diff - <(printf '%s\n' .github/workflows/docs-qa.yml candidate/9229-a4.patch candidate/9374-a9.patch | LC_ALL=C sort)
+          test -f "$QA_PATCH"
+          test "$(wc -c < "$QA_PATCH" | xargs)" = "$QA_PATCH_BYTES"
+          printf '%s  %s\n' "$QA_PATCH_SHA256" "$QA_PATCH" | sha256sum --check --strict
+          git init -q "$SRC"
+          git -C "$SRC" remote add origin https://github.com/agentscope-ai/QwenPaw.git
+          GIT_TERMINAL_PROMPT=0 git -C "$SRC" -c credential.helper= fetch --depth=1 --no-tags origin "$BASE"
+          git -C "$SRC" checkout --detach FETCH_HEAD
+          test "$(git -C "$SRC" rev-parse HEAD)" = "$BASE"
+          test "$(git -C "$SRC" rev-parse 'HEAD^{tree}')" = "$BASE_TREE"
+          test -z "$(git -C "$SRC" status --porcelain)"
+          # --check verifies applicability before changing only the disposable
+          # checkout. No force, fuzz, unsafe paths, or original PR mutation.
+          git -C "$SRC" apply --check --index "$GITHUB_WORKSPACE/$QA_PATCH"
+          git -C "$SRC" apply --index "$GITHUB_WORKSPACE/$QA_PATCH"
+          test "$(git -C "$SRC" write-tree)" = "$QA_TREE"
+          git -C "$SRC" diff --quiet
+          if [ "$QA_ID" = 9229-a4 ]; then
+            cat > "$QA_ROOT/expected-paths" <<'PATHS'
+          console/src/pages/Agent/MCP/components/MCPAccessToolPanel.test.tsx
+          console/src/pages/Agent/MCP/components/MCPAccessToolPanel.tsx
+          website/public/docs/mcp.en.md
+          website/public/docs/mcp.zh.md
+          PATHS
+            test "$(git -C "$SRC" rev-parse :website/public/docs/mcp.en.md)" = 9cf985271d84eebdb724187b19640142883e513f
+            test "$(git -C "$SRC" rev-parse :website/public/docs/mcp.zh.md)" = aff1a17ec5a31e81598c911553361d5102203bd6
+            test "$(git hash-object candidate/mcp.en.md)" = 9cf985271d84eebdb724187b19640142883e513f
+            test "$(git hash-object candidate/mcp.zh.md)" = aff1a17ec5a31e81598c911553361d5102203bd6
+          elif [ "$QA_ID" = 9374-a9 ]; then
+            cat > "$QA_ROOT/expected-paths" <<'PATHS'
+          README.md
+          README_zh.md
+          console/src/locales/en.json
+          console/src/locales/id.json
+          console/src/locales/ja.json
+          console/src/locales/pt-BR.json
+          console/src/locales/ru.json
+          console/src/locales/vi.json
+          console/src/locales/zh.json
+          console/src/pages/Chat/AssistantMarkdown.tsx
+          console/src/pages/Chat/ChatPage.coverage.test.tsx
+          console/src/pages/Chat/HostBubbles.render.test.tsx
+          console/src/pages/Chat/HostBubbles.tsx
+          console/src/pages/Chat/index.tsx
+          console/src/pages/Chat/liveDeltaBatch.ts
+          console/src/pages/Chat/smoothStreamingText.test.ts
+          console/src/pages/Chat/smoothStreamingText.ts
+          console/src/pages/Chat/turnUsage.ts
+          console/src/pages/Chat/useSmoothStreamingText.ts
+          console/src/pages/SettingsCenter/GeneralSettings.language.test.tsx
+          console/src/pages/SettingsCenter/GeneralSettings.tsx
+          console/src/utils/chatDisplayPreference.ts
+          website/public/docs/console.en.md
+          website/public/docs/console.zh.md
+          PATHS
+            test "$(git -C "$SRC" rev-parse :website/public/docs/console.en.md)" = 80dcf707a4788724450fed45c2b8f45fe9408a38
+            test "$(git -C "$SRC" rev-parse :website/public/docs/console.zh.md)" = ad1d1a10b6b5bbaf0182960a735847194de350be
+            test "$(git hash-object candidate/console.en.md)" = 80dcf707a4788724450fed45c2b8f45fe9408a38
+            test "$(git hash-object candidate/console.zh.md)" = ad1d1a10b6b5bbaf0182960a735847194de350be
+          else
+            echo "Unknown candidate"
             exit 1
           fi
-          if [ ! -s "$QA_TMP/fonts.txt" ]; then
-            echo QA_ENV_CJK_MISSING
-            sudo -n apt-get update
-            sudo -n apt-get install -y --no-install-recommends 'fonts-noto-cjk=1:20230817+repack1-3'
-            fc-cache -f
-            fc-list :lang=zh > "$QA_TMP/fonts.txt"
-          fi
-          test -s "$QA_TMP/fonts.txt" || { echo 'QA_ENV_HOLD CJK fonts unavailable' >&2; exit 1; }
-          printf 'QA_ENV_CJK_READY %s matching font entries\n' "$(wc -l < "$QA_TMP/fonts.txt")"
-          cat > "$QA_TMP/qa.py" <<'PY'
-          import base64, difflib, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
-          root=pathlib.Path(os.environ["QA_UPSTREAM"])
-          qa=pathlib.Path(os.environ["QA_DIR"])
-          tmp=pathlib.Path(os.environ["QA_TMP"])
-          files={
-            "mcp.en.md":("ade1fba6c6f9a403b88669784c0573ac2ed43543","9cf985271d84eebdb724187b19640142883e513f"),
-            "mcp.zh.md":("9654dc6c8e18d620a03cae1c7e201709575b9fcb","aff1a17ec5a31e81598c911553361d5102203bd6"),
-            "console.en.md":("55c13add7826f95319902cb6f037cb4dd87b36f6","80dcf707a4788724450fed45c2b8f45fe9408a38"),
-            "console.zh.md":("8fd04b67c7c8ec1796d18ea52804352ed6d5dadd","ad1d1a10b6b5bbaf0182960a735847194de350be"),
-          }
-          expected={
-            "mcp.en.md":["Managing Tool Permissions","On an MCP client card, open Tools & Permissions and search by tool name.","You can clear the search to show the full list again."],
-            "mcp.zh.md":["管理工具权限","在 MCP 客户端卡片上打开 工具&权限，按工具名称搜索。","清除搜索条件后可重新显示完整列表。"],
-            "console.en.md":["Smooth streaming text (optional): In Settings → General → Message display, choose Slow, Medium, or Fast to gradually reveal live reply and visible reasoning text. Off is the default. If a reply starts with Off, enabling applies to the next reply; disabling takes effect immediately. Long bursts catch up automatically; tool/approval cards and completion are not delayed. This is a Console-only visual preference and does not change the model, stored messages, or network stream."],
-            "console.zh.md":["平滑流式文本（可选）： 在“设置 → 通用 → 消息展示”中选择慢速、中速或快速， 逐步显示正在生成的回复和可见思考文本。默认关闭。若回复开始时为关闭状态，开启后对下一条回复生效； 关闭则立即生效。较长的文本会自动加速追赶； 工具、审批卡片及完成状态不会被延迟。这仅是当前控制台的显示偏好，不改变模型、 已保存的消息或网络流。"],
-          }
-          def norm(s):
-              # Browser text spacing varies for line wraps; compare words/characters
-              # independent of whitespace while preserving all other characters.
-              return re.sub(r"\s+","",s)
-          def blob(b):
-              return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
-          def digest(b): return hashlib.sha256(b).hexdigest()
-          def require(cond,msg):
-              if not cond: raise AssertionError(msg)
-          def sub(seq,whole):
-              it=iter(whole)
-              return all(any(x==y for y in it) for x in seq)
-          def sourcecheck():
-              for name,(old,new) in files.items():
-                  a=(root/"website/public/docs"/name).read_bytes()
-                  b=(qa/"candidate"/name).read_bytes()
-                  require(blob(a)==old and blob(b)==new,"source blob mismatch "+name)
-                  aa=a.decode("utf-8").splitlines(keepends=True)
-                  bb=b.decode("utf-8").splitlines(keepends=True)
-                  require(sub(aa,bb),"source is not insertion-only "+name)
-                  require(b"\r" not in b,"candidate is not LF "+name)
-                  require(len(bb)-len(aa)==(6 if name=="console.zh.md" else 7),"unexpected added line count "+name)
-                  print("QA_SOURCE",name,old,new,len(bb)-len(aa),flush=True)
-          if sys.argv[1]=="source":
-              sourcecheck()
-              sys.exit(0)
-          revision=sys.argv[1]
-          require(revision in ("baseline","candidate"),"unknown revision")
-          static=root/"website/out"
-          port=38080
-          driverport=39515
-          origin=f"http://127.0.0.1:{port}"
-          webdriver=f"http://127.0.0.1:{driverport}"
-          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-          def request(url,method="GET",data=None):
-              payload=None if data is None else json.dumps(data).encode()
-              req=urllib.request.Request(url,data=payload,method=method,headers={"Content-Type":"application/json"})
-              with opener.open(req,timeout=25) as r: return r.read()
-          def wd(method,path,data=None):
-              try:
-                  response=json.loads(request(webdriver+path,method,data))
-              except urllib.error.HTTPError as exc:
-                  try:
-                      error=json.loads(exc.read(65536)).get("value",{})
-                      print("QA_WEBDRIVER_HTTP_ERROR",exc.code,str(error.get("error",""))[:80],str(error.get("message","")).split("\n")[0][:300],flush=True)
-                  except (ValueError,AttributeError):
-                      print("QA_WEBDRIVER_HTTP_ERROR",exc.code,"non-JSON response",flush=True)
-                  raise
-              value=response["value"]
-              if isinstance(value,dict) and "error" in value:
-                  raise RuntimeError(str(value.get("error",""))[:80]+": "+str(value.get("message","")).split("\n")[0][:300])
-              return value
-          def wait(fn,label,seconds=75):
-              deadline=time.monotonic()+seconds
-              last=None
-              while time.monotonic()<deadline:
-                  try:
-                      last=fn()
-                      if last: return last
-                  except Exception as e: last=repr(e)
-                  time.sleep(.25)
-              raise RuntimeError("timeout "+label+" last="+str(last)[:400])
-          def check_served(name):
-              md=request(origin+"/docs/"+name)
-              wanted=files[name][revision=="candidate"]
-              require(blob(md)==wanted,"served markdown hash mismatch "+name)
-              print("QA_SERVED_MD",revision,name,wanted,flush=True)
-          def snapshot(call):
-              return call("""
-                const a=document.querySelector('article.docs-content');
-                const c=document.querySelector('.docs-content-scroll');
-                if(!a||!c) return null;
-                const tx=e=>(e.innerText||e.textContent||'').trim();
-                const nodes=Array.from(a.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,table,pre,blockquote,hr'));
-                const links=Array.from(a.querySelectorAll('a[href]')).map(e=>[e.getAttribute('href'),tx(e)]);
-                const images=Array.from(a.querySelectorAll('img')).map(e=>[e.getAttribute('src')||'',e.alt||'',e.complete,e.naturalWidth]);
-                const toc=Array.from(document.querySelectorAll('.docs-toc-nav a')).map(e=>[e.getAttribute('href'),tx(e),!!document.getElementById(decodeURIComponent(e.hash.slice(1)))]);
-                const diagrams=Array.from(a.querySelectorAll('.mermaid-diagram')).map(e=>[!!e.querySelector('svg'),e.classList.contains('is-loading')]);
-                return {lang:document.documentElement.lang,text:tx(a),
-                  nodes:nodes.map(e=>[e.tagName,e.id||'',tx(e)]),
-                  links,images,toc,diagrams,mermaidErrors:Array.from(a.querySelectorAll('.mermaid-error')).map(tx),
-                  scroll:[c.scrollHeight,c.clientHeight,c.scrollWidth,c.clientWidth],
-                  root:[document.documentElement.scrollWidth,document.documentElement.clientWidth],
-                  fonts:document.fonts.status};
-              """)
-          # Browse only the loopback docs application. Permit its exact public
-          # documentation image CDN; all other external hosts are refused.
-          # Do not navigate external links or use application services.
-          options={"binary":os.environ["CHROME"],"args":[
-             "--headless=new","--window-size=1440,1000","--disable-background-networking",
-             "--disable-sync","--disable-component-update","--no-first-run",
-             "--disable-dev-shm-usage","--proxy-server=http://127.0.0.1:1",
-             "--proxy-bypass-list=localhost;127.0.0.1;img.alicdn.com",
-             "--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE img.alicdn.com"
-          ]}
-          server=subprocess.Popen([sys.executable,"-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(static)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-          driver=subprocess.Popen([os.environ["CD"],"--port="+str(driverport),"--allowed-ips=127.0.0.1"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-          all_snapshots={}
-          visual_missing=[]
-          totalfile=tmp/"image-bytes.txt"
-          namesfile=tmp/"image-names.json"
-          base_cap=96*1024
-          total_cap=int(1.5*1024*1024)
-          expected_frames=[rev+"-"+name+"-"+part for rev in ("baseline","candidate") for name in files for part in (("first",) if rev=="baseline" else ("first","added","last"))]
-          special_frames={"candidate-console.en.md-added","candidate-console.zh.md-added"}
-          require(len(expected_frames)==16 and len(set(expected_frames))==16,"expected screenshot inventory")
-          def shot(session,call,name):
-              # Capture real viewport only, no DOM/CSS modification. Keep the
-              # aggregate cap, reserving 96 KiB for every remaining frame.
-              path="/session/"+session+"/goog/cdp/execute"
-              total=int(totalfile.read_text()) if totalfile.exists() else 0
-              seen=json.loads(namesfile.read_text()) if namesfile.exists() else []
-              require(len(seen)<len(expected_frames) and name==expected_frames[len(seen)],"unexpected screenshot order")
-              remaining=len(expected_frames)-len(seen)
-              surplus=total_cap-total-remaining*base_cap
-              require(surplus>=0,"screenshot budget reservation")
-              cap=base_cap
-              if name in special_frames:
-                  remaining_special=len(special_frames-set(seen))
-                  cap+=surplus//remaining_special
-              for quality in (75,60,45,35):
-                  b64=wd("POST",path,{"cmd":"Page.captureScreenshot","params":{"format":"jpeg","quality":quality,"fromSurface":True}})["data"]
-                  b=base64.b64decode(b64,validate=True)
-                  print("QA_IMG_ATTEMPT",name,"quality",quality,"bytes",len(b),"cap",cap,flush=True)
-                  if len(b)<=cap: break
-              else: raise RuntimeError("screenshot exceeds reserved budget "+name)
-              require(total+len(b)+(remaining-1)*base_cap<=total_cap,"screenshot aggregate cap; visual evidence HOLD")
-              totalfile.write_text(str(total+len(b)))
-              seen.append(name)
-              namesfile.write_text(json.dumps(seen))
-              chunks=[b64[i:i+1024] for i in range(0,len(b64),1024)]
-              print("QA_IMG_META",name,"image/jpeg",len(b),digest(b),len(chunks),json.dumps(call("return [innerWidth,innerHeight]")),"quality",quality,flush=True)
-              for i,part in enumerate(chunks,1):
-                  print("QA_IMG",name,f"{i}/{len(chunks)}",part,flush=True)
-          def clean_data(s):
-              # Mermaid SVG text/id generation is not stable; the separately
-              # checked SVG render state is the appropriate invariant.
-              return [(tag,ident,norm(t)) for tag,ident,t in s["nodes"] if not (tag=="PRE" and "mermaid" in t.lower())]
-          def structural(s):
-              return {"nodes":clean_data(s),"links":[(a,norm(b)) for a,b in s["links"]],
-                "images":[(a,b) for a,b,_,_ in s["images"]],
-                "toc":[(a,norm(b)) for a,b,_ in s["toc"]]}
-          def compare(name,old,new):
-              for kind in ("nodes","links","images","toc"):
-                  a=structural(old)[kind];b=structural(new)[kind]
-                  require(sub(a,b),f"{name}: baseline {kind} is not preserved in order")
-              # Structural image order is already verified above. Local loads
-              # fail separately; public CDN failures can be transient and are
-              # collected as incomplete visual evidence rather than regressions.
-              oldbad={(src,alt) for src,alt,complete,width in old["images"] if not complete or not width}
-              newbad={(src,alt) for src,alt,complete,width in new["images"] if not complete or not width}
-              if newbad-oldbad: print("QA_NEW_IMAGE_UNAVAILABLE_COUNT",name,len(newbad-oldbad),flush=True)
-              require(len(new["mermaidErrors"])<=len(old["mermaidErrors"]),name+" added Mermaid error")
-              require(sum(not good for good,loading in new["diagrams"])<=sum(not good for good,loading in old["diagrams"]),name+" added missing diagram")
-              require(new["root"][0]-new["root"][1]<=max(2,old["root"][0]-old["root"][1]),name+" new root horizontal overflow")
-              require(new["scroll"][2]-new["scroll"][3]<=max(2,old["scroll"][2]-old["scroll"][3]),name+" new article horizontal overflow")
-              require(all(norm(p) in norm(new["text"]) for p in expected[name]),name+" expected new text absent")
-              require(not all(norm(p) in norm(old["text"]) for p in expected[name]),name+" baseline negative control failed")
-          try:
-              wait(lambda:request(origin+"/docs/mcp/"),"server")
-              print("QA_STATIC_LOCAL_READY",revision,flush=True)
-              wait(lambda:wd("GET","/status")["ready"],"driver")
-              for slug in ("mcp","console"):
-                  require((static/"docs"/slug/"index.html").is_file(),"missing exported HTML "+slug)
-                  for lang in ("en","zh"): check_served(slug+"."+lang+".md")
-                  result=wd("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":options}}})
-                  session=result["sessionId"]; prefix="/session/"+session
-                  def call(script,*args): return wd("POST",prefix+"/execute/sync",{"script":script,"args":list(args)})
-                  def click(css):
-                      el=wd("POST",prefix+"/element",{"using":"css selector","value":css})
-                      eid=el["element-6066-11e4-a52e-4f735466cecf"]
-                      wd("POST",prefix+"/element/"+eid+"/click",{})
-                  try:
-                      print("QA_NAVIGATE",revision,slug,flush=True)
-                      wd("POST",prefix+"/url",{"url":origin+"/docs/"+slug+"/"})
-                      for lang in ("en","zh"):
-                          name=slug+"."+lang+".md"
-                          if lang=="zh":
-                              click("header .nav-links [role='button'][aria-label='中文']")
-                          def ready():
-                              s=snapshot(call)
-                              if not s or s["lang"]!=("zh-CN" if lang=="zh" else "en") or len(s["text"])<100 or s["fonts"]!="loaded": return None
-                              if any(loading for good,loading in s["diagrams"]): return None
-                              if any(not completed for _,_,completed,_ in s["images"]): return None
-                              if lang=="zh":
-                                  # Locale runtime uses fetch. Require the actual
-                                  # zh resource plus predominantly Chinese text.
-                                  if not call("return performance.getEntriesByName(arguments[0]).some(e=>e.responseStatus===200 || (e.responseStatus===undefined&&e.decodedBodySize>0))",origin+"/docs/"+name): return None
-                                  if len(re.findall(r"[\u3400-\u9fff]",s["text"]))<30: return None
-                              if revision=="candidate" and not all(norm(p) in norm(s["text"]) for p in expected[name]): return None
-                              return s
-                          s=wait(ready,name)
-                          require(s["scroll"][0]>0 and s["scroll"][1]>0,"article viewport missing "+name)
-                          require(len(s["nodes"])>3 and len(s["toc"])>0,name+" article/TOC absent")
-                          # TOC's exact IDs may contain Unicode; use getElementById
-                          # rather than CSS escaping. Every href must resolve.
-                          require(all(x[2] for x in s["toc"]),name+" broken TOC target")
-                          # Check preserve/load state of every actual documentation image.
-                          for src,alt,complete,width in s["images"]:
-                              if not complete or not width:
-                                  if src.startswith("/") and not src.startswith("//") or src.startswith(origin+"/"):
-                                      raise AssertionError(name+" failed local image")
-                                  visual_missing.append((name,src))
-                          if revision=="candidate":
-                              old=json.loads((tmp/("baseline-"+name+".json")).read_text())
-                              compare(name,old,s)
-                          (tmp/(revision+"-"+name+".json")).write_text(json.dumps(s,ensure_ascii=False))
-                          all_snapshots[name]=s
-                          # Check real scroll progression and capture baseline
-                          # first viewport; candidate first, added paragraph, end.
-                          call("document.querySelector('.docs-content-scroll').scrollTop=0")
-                          wait(lambda:call("return document.querySelector('.docs-content-scroll').scrollTop<=2"),"top "+name)
-                          shot(session,call,revision+"-"+name+"-first")
-                          if revision=="candidate":
-                              key=expected[name][1] if name.startswith("mcp.") else expected[name][0]
-                              found=call("""
-                                const a=document.querySelector('article.docs-content'), c=document.querySelector('.docs-content-scroll');
-                                const n=x=>x.replace(/\s+/g,'');
-                                const e=Array.from(a.querySelectorAll('h1,h2,h3,h4,p')).find(e=>n(e.innerText).includes(n(arguments[0])));
-                                if(!e)return false;
-                                c.scrollTop+=e.getBoundingClientRect().top-c.getBoundingClientRect().top-70;
-                                return true;
-                              """,key)
-                              require(found,name+" new paragraph target not located")
-                              wait(lambda:call("""
-                                const a=document.querySelector('article.docs-content'),c=document.querySelector('.docs-content-scroll');
-                                const n=x=>x.replace(/\s+/g,'');const e=Array.from(a.querySelectorAll('h1,h2,h3,h4,p')).find(e=>n(e.innerText).includes(n(arguments[0])));
-                                if(!e)return false;const r=e.getBoundingClientRect(),v=c.getBoundingClientRect();
-                                return r.bottom>=v.top&&r.top<=v.bottom;
-                              """,key),"added paragraph in view "+name)
-                              shot(session,call,revision+"-"+name+"-added")
-                          # Scroll bottom, verify actual progression and final
-                          # semantic node viewport visibility, then capture.
-                          call("const c=document.querySelector('.docs-content-scroll');c.scrollTop=c.scrollHeight")
-                          wait(lambda:call("const c=document.querySelector('.docs-content-scroll');return c.scrollHeight-c.scrollTop-c.clientHeight<4"),"bottom "+name)
-                          require(call("""
-                            const a=document.querySelector('article.docs-content'),c=document.querySelector('.docs-content-scroll');
-                            const nodes=Array.from(a.querySelectorAll('p,li,table,pre,blockquote,img,h1,h2,h3,h4,h5,h6')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&(e.tagName==='IMG'||e.innerText?.trim())});
-                            const e=nodes[nodes.length-1];if(!e)return false;
-                            const r=e.getBoundingClientRect(),v=c.getBoundingClientRect();return r.bottom>=v.top&&r.top<=v.bottom;
-                          """), name+" final semantic content not visible")
-                          if revision=="candidate":
-                              shot(session,call,revision+"-"+name+"-last")
-                          # Observe actual last TOC click, then first TOC click.
-                          # Do not navigate any external doc links.
-                          click(".docs-toc-nav a:last-child")
-                          wait(lambda:call("""
-                            const a=document.querySelector('.docs-toc-nav a:last-child');
-                            const e=document.getElementById(decodeURIComponent(a.hash.slice(1)));
-                            const c=document.querySelector('.docs-content-scroll');
-                            if(!e||!c)return false;
-                            const r=e.getBoundingClientRect(), v=c.getBoundingClientRect();
-                            return r.bottom>=v.top&&r.top<=v.bottom;
-                          """),name+" last TOC target not in view")
-                          click(".docs-toc-nav a:first-child")
-                          wait(lambda:call("""
-                            const a=document.querySelector('.docs-toc-nav a:first-child'); const e=document.getElementById(decodeURIComponent(a.hash.slice(1))); const c=document.querySelector('.docs-content-scroll'); if(!e||!c)return false; const r=e.getBoundingClientRect(),v=c.getBoundingClientRect();return r.bottom>=v.top&&r.top<=v.bottom;
-                          """),name+" first TOC target not in view")
-                          print("QA_PAGE",revision,name,"nodes",len(s["nodes"]),"links",len(s["links"]),"images",len(s["images"]),"toc",len(s["toc"]),"scroll",s["scroll"],"diagram_errors",len(s["mermaidErrors"]),"visible_text_sha256",digest(s["text"].encode()),flush=True)
-                      click("header .nav-links [role='button'][aria-label='EN']")
-                      wait(lambda:call("return document.documentElement.lang==='en'"),"switch back to English")
-                      wait(lambda: norm(snapshot(call)["text"])==norm(all_snapshots[slug+".en.md"]["text"]),"English text after switching back")
-                  finally:
-                      wd("DELETE",prefix)
-              require(set(all_snapshots)==set(files),"missing browser pages")
-          finally:
-              driver.terminate()
-              server.terminate()
-              driver.wait(timeout=10)
-              server.wait(timeout=10)
-          print("QA_RENDER_COMPLETE",revision,len(all_snapshots),flush=True)
-          missfile=tmp/"visual-missing.json"
-          prior=json.loads(missfile.read_text()) if missfile.exists() else []
-          prior.extend([[revision,name,src] for name,src in visual_missing])
-          missfile.write_text(json.dumps(prior))
-          if revision=="candidate":
-              require(json.loads(namesfile.read_text())==expected_frames,"incomplete screenshot inventory")
-              require(int(totalfile.read_text())<=total_cap,"screenshot aggregate cap")
-              print("QA_SCREENSHOT_BUDGET_COMPLETE",len(expected_frames),int(totalfile.read_text()),total_cap,flush=True)
-              if prior:
-                  print("QA_VISUAL_HOLD_PUBLIC_IMAGE_LOAD",len(prior),flush=True)
-                  for rev,name,src in prior:
-                      print("QA_IMAGE_UNAVAILABLE",rev,name,src[:200],flush=True)
-                  raise RuntimeError("DOM gate completed, but full image rendering not confirmed")
-              print("QA_IMAGE_LOAD_COMPLETE",flush=True)
-          PY
-          python3 "$QA_TMP/qa.py" source
-          pnpm --dir "$QA_UPSTREAM/website" install --frozen-lockfile
-          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
-          pnpm --dir "$QA_UPSTREAM/website" build
-          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
-          python3 "$QA_TMP/qa.py" baseline
-          # Restore only the disposable public baseline checkout after its build.
-          git -C "$QA_UPSTREAM" restore --source=HEAD --worktree -- .
-          rm -rf "$QA_UPSTREAM/website/.next" "$QA_UPSTREAM/website/out"
-          for name in mcp.en.md mcp.zh.md console.en.md console.zh.md; do
-            cp "$QA_DIR/candidate/$name" "$QA_UPSTREAM/website/public/docs/$name"
-          done
-          git -C "$QA_UPSTREAM" diff --name-only | sort | diff - <(printf '%s\n' website/public/docs/console.en.md website/public/docs/console.zh.md website/public/docs/mcp.en.md website/public/docs/mcp.zh.md)
-          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
-          pnpm --dir "$QA_UPSTREAM/website" build
-          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
-          python3 "$QA_TMP/qa.py" candidate
-          printf '%s\n' 'DOM gate completed; visual approval is pending independent recovery and inspection of QA_IMG log frames.' >> "$GITHUB_STEP_SUMMARY"
+          git -C "$SRC" diff --cached --name-only | LC_ALL=C sort | diff - <(LC_ALL=C sort "$QA_ROOT/expected-paths")
+          # Verify lock and exact official command definitions, not just versions.
+          test "$(cat "$SRC/.nvmrc")" = 22.23.4
+          test "$(git -C "$SRC" hash-object console/package-lock.json)" = 4126f2989ca6a7a7db9f25db2f69a9d40be37d1d
+          test "$(git -C "$SRC" hash-object website/pnpm-lock.yaml)" = bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          test "$(git -C "$SRC" hash-object console/package.json)" = 4e3c23241e42c4bb4828151ee230a9a114b34de5
+          test "$(git -C "$SRC" hash-object website/package.json)" = ad397392c80762289180af6e4153c57c256dff9b
+          test "$(git -C "$SRC" hash-object scripts/check_plugin_sdk_frontend.py)" = b35a3b2a583be09d7ea9e88a6a3d1d2d1f516497
+          printf 'QA_SOURCE %s tree=%s patch=%s\n' "$QA_ID" "$QA_TREE" "$QA_PATCH_SHA256"
+      - name: Check ordinary unprivileged runner network isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v unshare
+          command -v ip
+          # This is a protection, not a workaround. If the standard hosted
+          # runner disallows it, STOP. Never sudo, change AppArmor/sysctl,
+          # disable safeguards, or try another execution venue.
+          unshare --user --map-root-user --net -- bash -euo pipefail -c '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip -4 route show default)"
+            test -z "$(ip -6 route show default)"
+            printf "%s\n" "QA_NETWORK_ISOLATION_OK"
+          '
+      - name: Install exact public lockfile dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA_ROOT="$RUNNER_TEMP/frontend-$QA_ID"
+          SRC="$QA_ROOT/upstream"
+          # npm lock v3 has only https://registry.npmjs.org tarballs with
+          # integrity; npm ci runs the repository's normal install lifecycle.
+          # No custom registry/auth, global config, cache service or credentials.
+          # The only intentional external network in this step is public
+          # upstream dependency retrieval. Subsequent execution is isolated.
+          clean_env=(
+            env -i "PATH=$PATH" "HOME=$QA_ROOT/home" "TMPDIR=$QA_ROOT/tmp"
+            CI=true NEXT_TELEMETRY_DISABLED=1
+            npm_config_userconfig=/dev/null npm_config_globalconfig=/dev/null npm_config_registry=https://registry.npmjs.org
+            npm_config_audit=false npm_config_fund=false
+          )
+          "${clean_env[@]}" pnpm --dir "$SRC/website" install --frozen-lockfile
+          (cd "$SRC/console"; "${clean_env[@]}" npm ci)
+          test "$(git -C "$SRC" hash-object console/package-lock.json)" = 4126f2989ca6a7a7db9f25db2f69a9d40be37d1d
+          test "$(git -C "$SRC" hash-object website/pnpm-lock.yaml)" = bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          test "$(git -C "$SRC" write-tree)" = "$QA_TREE"
+          git -C "$SRC" diff --quiet
+          test -z "$(git -C "$SRC" ls-files --others --exclude-standard)"
+          printf 'QA_FROZEN_INSTALL_COMPLETE %s\n' "$QA_ID"
+      - name: Run official frontend commands in isolated network namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          QA_ROOT="$RUNNER_TEMP/frontend-$QA_ID"
+          SRC="$QA_ROOT/upstream"
+          # Fresh namespace in the same job. Only loopback exists. No real
+          # provider, account, external destination or deployment is available.
+          # No secrets, GITHUB_TOKEN, or proxy/credential environment is passed.
+          unshare --user --map-root-user --net -- env -i \
+            "PATH=$PATH" "HOME=$QA_ROOT/home" "TMPDIR=$QA_ROOT/tmp" \
+            "QA_ROOT=$QA_ROOT" "SRC=$SRC" "QA_ID=$QA_ID" \
+            CI=true NEXT_TELEMETRY_DISABLED=1 \
+            npm_config_userconfig=/dev/null npm_config_globalconfig=/dev/null npm_config_registry=https://registry.npmjs.org \
+            npm_config_offline=true npm_config_audit=false npm_config_fund=false \
+            bash -euo pipefail -c '
+              ip link set lo up
+              test "$(ip -o link show | wc -l)" -eq 1
+              test -z "$(ip -4 route show default)"
+              test -z "$(ip -6 route show default)"
+              pnpm --dir "$SRC/website" run format:check
+              printf "QA_WEBSITE_FORMAT_PASS %s\n" "$QA_ID"
+              cd "$SRC/console"
+              npm run format:check
+              printf "QA_CONSOLE_FORMAT_PASS %s\n" "$QA_ID"
+              npm run test:coverage
+              printf "QA_CONSOLE_COVERAGE_PASS %s\n" "$QA_ID"
+              NODE_OPTIONS=--max-old-space-size=8192 npm run build:prod
+              printf "QA_CONSOLE_PRODUCTION_BUILD_PASS %s\n" "$QA_ID"
+              python3 ../scripts/check_plugin_sdk_frontend.py \
+                --package ../src/qwenpaw/plugins/frontend \
+                --dependencies node_modules \
+                --output "$QA_ROOT/sdk-frontend-author"
+              printf "QA_STANDALONE_SDK_PASS %s\n" "$QA_ID"
+            '
+          # Fail closed if even one tracked file/index/lock changed. No
+          # formatter auto-fixes are added, no test output is committed.
+          test "$(git -C "$SRC" write-tree)" = "$QA_TREE"
+          test "$(git -C "$SRC" hash-object console/package-lock.json)" = 4126f2989ca6a7a7db9f25db2f69a9d40be37d1d
+          test "$(git -C "$SRC" hash-object website/pnpm-lock.yaml)" = bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          git -C "$SRC" diff --quiet
+          test -z "$(git -C "$SRC" ls-files --others --exclude-standard)"
+          printf 'QA_FRONTEND_COMPLETE %s %s\n' "$QA_ID" "$QA_TREE"
+          printf 'Independent frontend gate completed on %s, not upstream required-check approval.\n' "$QA_TREE" >> "$GITHUB_STEP_SUMMARY"
