@@ -39,7 +39,7 @@ jobs:
           export LOCK=bb602f91d8b2c441d54f2c13eb5935133ce2f12c
           test "$(node --version)" = v22.23.4
           test "$(pnpm --version)" = 9.15.9
-          test "$(git rev-parse HEAD^)" = 6266047d8ad000df70ea2e41623df59ae8471d90
+          test "$(git rev-parse HEAD^)" = 32495d4d99d4647c3f74032cfa3d375b82373c8d
           git diff --name-only HEAD^ HEAD | diff - <(printf '%s\n' .github/workflows/docs-qa.yml)
           git init -q "$QA_UPSTREAM"
           git -C "$QA_UPSTREAM" remote add origin https://github.com/agentscope-ai/QwenPaw.git
@@ -189,17 +189,36 @@ jobs:
           all_snapshots={}
           visual_missing=[]
           totalfile=tmp/"image-bytes.txt"
+          namesfile=tmp/"image-names.json"
+          base_cap=96*1024
+          total_cap=int(1.5*1024*1024)
+          expected_frames=[rev+"-"+name+"-"+part for rev in ("baseline","candidate") for name in files for part in (("first",) if rev=="baseline" else ("first","added","last"))]
+          special_frames={"candidate-console.en.md-added","candidate-console.zh.md-added"}
+          require(len(expected_frames)==16 and len(set(expected_frames))==16,"expected screenshot inventory")
           def shot(session,call,name):
-              # Capture real viewport only, no DOM/CSS modification.
+              # Capture real viewport only, no DOM/CSS modification. Keep the
+              # aggregate cap, reserving 96 KiB for every remaining frame.
               path="/session/"+session+"/goog/cdp/execute"
+              total=int(totalfile.read_text()) if totalfile.exists() else 0
+              seen=json.loads(namesfile.read_text()) if namesfile.exists() else []
+              require(len(seen)<len(expected_frames) and name==expected_frames[len(seen)],"unexpected screenshot order")
+              remaining=len(expected_frames)-len(seen)
+              surplus=total_cap-total-remaining*base_cap
+              require(surplus>=0,"screenshot budget reservation")
+              cap=base_cap
+              if name in special_frames:
+                  remaining_special=len(special_frames-set(seen))
+                  cap+=surplus//remaining_special
               for quality in (75,60,45,35):
                   b64=wd("POST",path,{"cmd":"Page.captureScreenshot","params":{"format":"jpeg","quality":quality,"fromSurface":True}})["data"]
                   b=base64.b64decode(b64,validate=True)
-                  if len(b)<=96*1024: break
-              else: raise RuntimeError("screenshot exceeds per-image cap "+name)
-              total=int(totalfile.read_text()) if totalfile.exists() else 0
-              require(total+len(b)<=int(1.5*1024*1024),"screenshot aggregate cap; visual evidence HOLD")
+                  print("QA_IMG_ATTEMPT",name,"quality",quality,"bytes",len(b),"cap",cap,flush=True)
+                  if len(b)<=cap: break
+              else: raise RuntimeError("screenshot exceeds reserved budget "+name)
+              require(total+len(b)+(remaining-1)*base_cap<=total_cap,"screenshot aggregate cap; visual evidence HOLD")
               totalfile.write_text(str(total+len(b)))
+              seen.append(name)
+              namesfile.write_text(json.dumps(seen))
               chunks=[b64[i:i+1024] for i in range(0,len(b64),1024)]
               print("QA_IMG_META",name,"image/jpeg",len(b),digest(b),len(chunks),json.dumps(call("return [innerWidth,innerHeight]")),"quality",quality,flush=True)
               for i,part in enumerate(chunks,1):
@@ -346,6 +365,9 @@ jobs:
           prior.extend([[revision,name,src] for name,src in visual_missing])
           missfile.write_text(json.dumps(prior))
           if revision=="candidate":
+              require(json.loads(namesfile.read_text())==expected_frames,"incomplete screenshot inventory")
+              require(int(totalfile.read_text())<=total_cap,"screenshot aggregate cap")
+              print("QA_SCREENSHOT_BUDGET_COMPLETE",len(expected_frames),int(totalfile.read_text()),total_cap,flush=True)
               if prior:
                   print("QA_VISUAL_HOLD_PUBLIC_IMAGE_LOAD",len(prior),flush=True)
                   for rev,name,src in prior:
