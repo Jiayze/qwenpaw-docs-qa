@@ -1,0 +1,2833 @@
+diff --git a/README.md b/README.md
+index e948a2b0b998efff55a6879b3613082cfc67c1b4..a54057a93e987a1d6652091cd9dbc783b87d6280 100644
+--- a/README.md
++++ b/README.md
+@@ -419,7 +419,7 @@ See [Security](https://qwenpaw.agentscope.io/docs/security) for details.
+ | [Agent Team Practice](https://qwenpaw.agentscope.io/docs/practice-agent-team) | Multi-agent team deployment guide           |
+ | [FAQ](https://qwenpaw.agentscope.io/docs/faq)                           | Common questions and troubleshooting             |
+ 
+-In Console chat, select assistant response text and click **Quote to follow-up** to append an editable quote to your draft. See [Console](https://qwenpaw.agentscope.io/docs/console).
++In Console chat, select assistant response text and click **Quote to follow-up** to append an editable quote to your draft. Optionally enable **Smooth streaming text** under Settings → General → Message display (off by default). See [Console](https://qwenpaw.agentscope.io/docs/console).
+ 
+ In the Console, `/clear` and a successful `/new` leave the chat empty when you reopen it or reload the page. See [Magic commands](https://qwenpaw.agentscope.io/docs/commands).
+ 
+diff --git a/README_zh.md b/README_zh.md
+index 9f7916ad54921dd518e8b03f0ab0271690bdcee1..e23876d90ab43e5173bcd786f3cb79922d32a19d 100644
+--- a/README_zh.md
++++ b/README_zh.md
+@@ -419,7 +419,7 @@ QwenPaw 内置五层核心安全防护：
+ | [Agent 团队实践](https://qwenpaw.agentscope.io/docs/practice-agent-team) | 多智能体团队部署指南                         |
+ | [FAQ](https://qwenpaw.agentscope.io/docs/faq)                        | 常见问题与故障排查                               |
+ 
+-在控制台聊天中，选中助手回复并点击 **引用并追问**，即可在草稿中追加可编辑的引用内容。详见[控制台](https://qwenpaw.agentscope.io/docs/console)。
++在控制台聊天中，选中助手回复并点击 **引用并追问**，即可在草稿中追加可编辑的引用内容。也可在“设置 → 通用 → 消息展示”开启 **平滑流式文本**（默认关闭）。详见[控制台](https://qwenpaw.agentscope.io/docs/console)。
+ 
+ 在控制台中，执行 `/clear` 或成功执行 `/new` 后，重新打开聊天或刷新页面仍会显示空会话。详见[魔法命令](https://qwenpaw.agentscope.io/docs/commands)。
+ 
+diff --git a/console/src/locales/en.json b/console/src/locales/en.json
+index bcf880574cae2be99feed1d8fbe1fecaf6bc5065..d821bd849e3e88bc266fbadba81457622d17edeb 100644
+--- a/console/src/locales/en.json
++++ b/console/src/locales/en.json
+@@ -690,6 +690,12 @@
+     "contentWidthStandard": "Standard",
+     "contentWidthWide": "Wide",
+     "chatDisplay": "Message display",
++    "smoothStreaming": "Smooth streaming text",
++    "smoothStreamingHint": "Reveal live text gradually in this Console. Long bursts catch up automatically; model output and tools are unchanged.",
++    "smoothStreamingOff": "Off",
++    "smoothStreamingSlow": "Slow",
++    "smoothStreamingMedium": "Medium",
++    "smoothStreamingFast": "Fast",
+     "thinkingDisplay": "Show thinking",
+     "thinkingDisplayHint": "Show model reasoning in conversations without changing model behavior.",
+     "toolDisplay": "Tool display",
+diff --git a/console/src/locales/id.json b/console/src/locales/id.json
+index de97a8ecf59438d46a2f5f791c423b5fc7b11f1e..b152a9fd7be1a75d6167ef95a696013f9b8678a9 100644
+--- a/console/src/locales/id.json
++++ b/console/src/locales/id.json
+@@ -620,6 +620,12 @@
+     "contentWidthStandard": "Standar",
+     "contentWidthWide": "Lebar",
+     "chatDisplay": "Tampilan pesan",
++    "smoothStreaming": "Teks streaming yang halus",
++    "smoothStreamingHint": "Tampilkan teks langsung secara bertahap di konsol ini. Potongan panjang otomatis dipercepat; keluaran model dan alat tidak berubah.",
++    "smoothStreamingOff": "Nonaktif",
++    "smoothStreamingSlow": "Lambat",
++    "smoothStreamingMedium": "Sedang",
++    "smoothStreamingFast": "Cepat",
+     "thinkingDisplay": "Tampilkan proses berpikir",
+     "thinkingDisplayHint": "Tampilkan penalaran model dalam percakapan tanpa mengubah perilaku model.",
+     "toolDisplay": "Tampilan alat",
+diff --git a/console/src/locales/ja.json b/console/src/locales/ja.json
+index f67449e84176b564b10c26c27e28c2a23febc0ae..2a8d7e344b1875395da19580c366044f3c61e0fe 100644
+--- a/console/src/locales/ja.json
++++ b/console/src/locales/ja.json
+@@ -3453,6 +3453,12 @@
+     "contentWidthStandard": "標準",
+     "contentWidthWide": "ワイド",
+     "chatDisplay": "メッセージ表示",
++    "smoothStreaming": "滑らかなストリーミングテキスト",
++    "smoothStreamingHint": "このコンソールでリアルタイムのテキストを徐々に表示します。長い出力は自動で追いつき、モデルの出力やツールは変わりません。",
++    "smoothStreamingOff": "オフ",
++    "smoothStreamingSlow": "遅い",
++    "smoothStreamingMedium": "標準",
++    "smoothStreamingFast": "速い",
+     "thinkingDisplay": "思考過程を表示",
+     "thinkingDisplayHint": "モデルの動作を変えずに、会話内の推論過程を表示します。",
+     "toolDisplay": "ツール表示",
+diff --git a/console/src/locales/pt-BR.json b/console/src/locales/pt-BR.json
+index b2db98c78790e220efbd7272d62ed1725de6bb55..daca618bbe48180a87a34dc84403a8b3476dec6b 100644
+--- a/console/src/locales/pt-BR.json
++++ b/console/src/locales/pt-BR.json
+@@ -3736,6 +3736,12 @@
+     "contentWidthStandard": "Padrão",
+     "contentWidthWide": "Ampla",
+     "chatDisplay": "Exibição de mensagens",
++    "smoothStreaming": "Texto de streaming suave",
++    "smoothStreamingHint": "Revele gradualmente o texto ao vivo neste console. Trechos longos são acelerados automaticamente; a saída do modelo e as ferramentas não mudam.",
++    "smoothStreamingOff": "Desligado",
++    "smoothStreamingSlow": "Lento",
++    "smoothStreamingMedium": "Médio",
++    "smoothStreamingFast": "Rápido",
+     "thinkingDisplay": "Mostrar raciocínio",
+     "thinkingDisplayHint": "Mostra o raciocínio do modelo nas conversas sem alterar seu comportamento.",
+     "toolDisplay": "Exibição de ferramentas",
+diff --git a/console/src/locales/ru.json b/console/src/locales/ru.json
+index b2518949d6cd7238032ab7d7ab24a4f0c4e198fb..955c8c25f4dd4c8797732fabc756e1f1b6afe7a5 100644
+--- a/console/src/locales/ru.json
++++ b/console/src/locales/ru.json
+@@ -3470,6 +3470,12 @@
+     "contentWidthStandard": "Стандартная",
+     "contentWidthWide": "Широкая",
+     "chatDisplay": "Отображение сообщений",
++    "smoothStreaming": "Плавный вывод текста",
++    "smoothStreamingHint": "Постепенно показывать поступающий текст в этой консоли. Большие порции автоматически догоняются; вывод модели и инструменты не меняются.",
++    "smoothStreamingOff": "Выкл.",
++    "smoothStreamingSlow": "Медленно",
++    "smoothStreamingMedium": "Средне",
++    "smoothStreamingFast": "Быстро",
+     "thinkingDisplay": "Показывать ход рассуждений",
+     "thinkingDisplayHint": "Показывать рассуждения модели в диалогах, не меняя её поведение.",
+     "toolDisplay": "Отображение инструментов",
+diff --git a/console/src/locales/vi.json b/console/src/locales/vi.json
+index 10171bf30faa27e51842115962dbe48b81331d78..3e19ba6d3ebfd7427482c3867d07814035e0b036 100644
+--- a/console/src/locales/vi.json
++++ b/console/src/locales/vi.json
+@@ -591,6 +591,12 @@
+     "contentWidthStandard": "Tiêu chuẩn",
+     "contentWidthWide": "Rộng",
+     "chatDisplay": "Hiển thị tin nhắn",
++    "smoothStreaming": "Hiển thị văn bản mượt mà",
++    "smoothStreamingHint": "Hiển thị dần văn bản trực tiếp trong bảng điều khiển này. Đoạn dài tự động tăng tốc; đầu ra của mô hình và công cụ không thay đổi.",
++    "smoothStreamingOff": "Tắt",
++    "smoothStreamingSlow": "Chậm",
++    "smoothStreamingMedium": "Vừa",
++    "smoothStreamingFast": "Nhanh",
+     "thinkingDisplay": "Hiển thị quá trình suy nghĩ",
+     "thinkingDisplayHint": "Hiển thị suy luận của mô hình trong cuộc trò chuyện mà không thay đổi hành vi của mô hình.",
+     "toolDisplay": "Hiển thị công cụ",
+diff --git a/console/src/locales/zh.json b/console/src/locales/zh.json
+index 4f5972b8bfc62d3c029cf044e730e10cb54dd828..6e2ec0495b2ed65048456b41eb1f3845c727d6ed 100644
+--- a/console/src/locales/zh.json
++++ b/console/src/locales/zh.json
+@@ -689,6 +689,12 @@
+     "contentWidthStandard": "标准",
+     "contentWidthWide": "加宽",
+     "chatDisplay": "消息展示",
++    "smoothStreaming": "平滑流式文本",
++    "smoothStreamingHint": "在此控制台逐步显示实时文本。较长文本会自动加速追赶，不改变模型输出和工具行为。",
++    "smoothStreamingOff": "关闭",
++    "smoothStreamingSlow": "慢速",
++    "smoothStreamingMedium": "中速",
++    "smoothStreamingFast": "快速",
+     "thinkingDisplay": "思考过程展示",
+     "thinkingDisplayHint": "在对话中展示模型思考过程，不影响模型实际推理。",
+     "toolDisplay": "工具展示",
+diff --git a/console/src/pages/Chat/AssistantMarkdown.tsx b/console/src/pages/Chat/AssistantMarkdown.tsx
+index 783ce1b3b01447dcc634d7d12d57511cf05b0314..daba12694b12a39c1d1df3ff68a3b098661ed33e 100644
+--- a/console/src/pages/Chat/AssistantMarkdown.tsx
++++ b/console/src/pages/Chat/AssistantMarkdown.tsx
+@@ -148,13 +148,22 @@ function AssistantMarkdownDocument({
+   cursor,
+   isStreaming = cursor,
+   messageId,
++  immediate = false,
+ }: {
+   content: string;
+   cursor: boolean;
+   isStreaming?: boolean;
+   messageId: string;
++  immediate?: boolean;
+ }) {
+-  const deferredContent = useDeferredValue(content);
++  const deferred = useDeferredValue(content);
++  const wasImmediate = useRef(false);
++  // Disabling pacing must reveal the authoritative text immediately, not
++  // temporarily fall back to a deferred, shorter presentation prefix.
++  if (immediate) wasImmediate.current = true;
++  else if (deferred === content) wasImmediate.current = false;
++  const deferredContent =
++    immediate || wasImmediate.current ? content : deferred;
+   const baseFontSize = useEffectiveFontSize();
+   const entries = useChatListSnapshot()["response.codeBlocks"];
+   const agent = useHostSelectedAgent();
+@@ -211,6 +220,7 @@ export function AssistantMarkdown(props: {
+   cursor: boolean;
+   isStreaming?: boolean;
+   messageId: string;
++  immediate?: boolean;
+ }) {
+   const entries = useChatListSnapshot()["response.codeBlocks"];
+   const previous = useRef<MarkdownSegments>();
+@@ -234,6 +244,7 @@ export function AssistantMarkdown(props: {
+       content={segments.chunks[index]}
+       messageId={ids[index]}
+       cursor={index === ids.length - 1 && props.cursor}
++      immediate={props.immediate}
+       isStreaming={
+         index === ids.length - 1 && (props.isStreaming ?? props.cursor)
+       }
+diff --git a/console/src/pages/Chat/ChatPage.coverage.test.tsx b/console/src/pages/Chat/ChatPage.coverage.test.tsx
+index 0afb4133074bbc2d1e3af213069f15756dd9a3ad..0d6a3483fbfe604092be604992b44eb455b6d1b9 100644
+--- a/console/src/pages/Chat/ChatPage.coverage.test.tsx
++++ b/console/src/pages/Chat/ChatPage.coverage.test.tsx
+@@ -647,25 +647,6 @@ vi.mock("../../api/modules/projectDirectory", () => ({
+   },
+ }));
+ 
+-vi.mock("./turnUsage", () => ({
+-  patchContextMaxInputLength: vi.fn((body: any) => body),
+-  wrapChatResponseUsageStream: vi.fn((stream: any) => stream),
+-}));
+-
+-vi.mock("./turnUsageStore", () => ({
+-  useTurnUsageStore: Object.assign(
+-    vi.fn(() => ({})),
+-    {
+-      getState: vi.fn(() => ({
+-        beginTurn: vi.fn(() => ({ turnId: "t1" })),
+-        setSnapshot: vi.fn(),
+-        snapshot: null,
+-        invalidateTurn: vi.fn(),
+-      })),
+-    },
+-  ),
+-}));
+-
+ vi.mock("./HostBubbles", () => ({
+   HostRequestCard: () => null,
+   HostResponseCard: () => null,
+@@ -2478,6 +2459,154 @@ describe("ChatPage coverage", () => {
+   });
+ 
+   // ── responseParser: turn_usage → null ──────────────────────────────────
++  it.each([false, true])(
++    "stale parser terminal and usage cannot release a newer generation's usage (EOF=%s)",
++    async (close) => {
++      const { default: Stream } = await import(
++        "@agentscope-ai/chat/lib/Stream"
++      );
++      const { wrapChatResponseUsageStream } = await import("./turnUsage");
++      const { batchLiveChatDeltas } = await import("./liveDeltaBatch");
++      const { useTurnUsageStore } = await import("./turnUsageStore");
++      const {
++        reserveSmoothStreamingIntent,
++        claimSmoothStreamingPermit,
++        deferSmoothStreamingUsage,
++        cancelSmoothStreamingIntent,
++        tagSmoothUsageFrame,
++      } = await import("./smoothStreamingText");
++      const { getSmoothStreamingPreference, setSmoothStreamingPreference } =
++        await import("../../utils/chatDisplayPreference");
++      renderWithProviders(<ChatPage />, {
++        initialEntries: ["/chat/test-session"],
++      });
++      await screen.findByTestId("chat-ui");
++      await act(async () => {});
++      const oldParser = capturedOptions.api.responseParser;
++      expect(oldParser).toBeTypeOf("function");
++      const previousPreference = getSmoothStreamingPreference();
++      const visit = {};
++      const reserve = (id: string) => {
++        const intent = reserveSmoothStreamingIntent(
++          "default",
++          "test-session",
++          visit,
++          id,
++        );
++        expect(
++          claimSmoothStreamingPermit(intent, {
++            agentId: "default",
++            sessionId: "test-session",
++            visit,
++            isCurrent: true,
++            aborted: false,
++          }),
++        ).not.toBeNull();
++        return intent;
++      };
++      const makeStream = (
++        events: object[],
++        close: boolean,
++        intent: ReturnType<typeof reserve>,
++        turn: ReturnType<
++          ReturnType<typeof useTurnUsageStore.getState>["beginTurn"]
++        >,
++      ) => {
++        const raw = new ReadableStream<Uint8Array>({
++          start(c) {
++            c.enqueue(
++              new TextEncoder().encode(
++                events
++                  .map((event) => `data: ${JSON.stringify(event)}\n\n`)
++                  .join(""),
++              ),
++            );
++            if (close) c.close();
++          },
++        });
++        const wrapped = wrapChatResponseUsageStream(
++          batchLiveChatDeltas(
++            new Response(raw),
++            undefined,
++            undefined,
++            (frame) => tagSmoothUsageFrame(frame, intent),
++          ),
++          { current: null },
++          turn,
++          undefined,
++          (raw, publish, atEof) =>
++            deferSmoothStreamingUsage(intent, raw, publish, atEof),
++        );
++        return Stream({ readableStream: wrapped.body! })[
++          Symbol.asyncIterator
++        ]();
++      };
++      const store = useTurnUsageStore.getState();
++      setSmoothStreamingPreference("medium");
++      const old = reserve("old-response");
++      const oldTurn = store.beginTurn("default", "test-session");
++      const oldStream = makeStream(
++        [
++          { type: "turn_usage", usage: { total_tokens: 123 } },
++          {
++            object: "response",
++            status: "completed",
++            output: [
++              {
++                type: "message",
++                role: "assistant",
++                content: [{ type: "text", text: "old" }],
++              },
++            ],
++          },
++        ],
++        true,
++        old,
++        oldTurn,
++      );
++      const current = reserve("new-response");
++      const currentTurn = store.beginTurn("default", "test-session");
++      store.setSnapshot(null);
++      const newStream = makeStream(
++        [
++          { object: "content", type: "text", text: "new" },
++          { type: "turn_usage", usage: { total_tokens: 123 } },
++        ],
++        close,
++        current,
++        currentTurn,
++      );
++      try {
++        const before = await newStream.next();
++        expect(JSON.parse(before.value.data).text).toBe("new");
++        expect(store.isTurnActive(oldTurn)).toBe(false);
++        expect(useTurnUsageStore.getState().snapshot).toBeNull();
++        const staleUsage = await oldStream.next();
++        act(() => oldParser(staleUsage.value.data));
++        expect(useTurnUsageStore.getState().snapshot).toBeNull();
++        const terminal = await oldStream.next();
++        expect(JSON.parse(terminal.value.data).status).toBe("completed");
++        // Invoke the actual ChatPage parser option retained by the old SDK request.
++        // This tests the parser boundary, not the SDK's full request scheduling.
++        const parsedTerminal = oldParser(terminal.value.data);
++        expect(parsedTerminal).not.toHaveProperty(
++          "__qwenpaw_smooth_usage_generation",
++        );
++        expect(useTurnUsageStore.getState().snapshot).toBeNull();
++        const boundary = await newStream.next();
++        act(() => capturedOptions.api.responseParser(boundary.value.data));
++        expect(useTurnUsageStore.getState().snapshot?.usage?.total_tokens).toBe(
++          123,
++        );
++      } finally {
++        await oldStream.return(undefined);
++        await newStream.return(undefined);
++        cancelSmoothStreamingIntent(current);
++        store.invalidateTurn();
++        setSmoothStreamingPreference(previousPreference);
++      }
++    },
++  );
+   it("responseParser returns null for turn_usage payload", async () => {
+     renderWithProviders(<ChatPage />, {
+       initialEntries: ["/chat/test-session"],
+@@ -2851,6 +2980,199 @@ describe("ChatPage coverage", () => {
+     },
+   );
+ 
++  it("claims pacing for an accepted foreground SDK submission and clears it on abort", async () => {
++    const sdk = await import(
++      "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
++    );
++    const { getSmoothStreamingPermit } = await import("./smoothStreamingText");
++    const { getSmoothStreamingPreference, setSmoothStreamingPreference } =
++      await import("../../utils/chatDisplayPreference");
++    const previousPreference = getSmoothStreamingPreference();
++    const controller = new AbortController();
++    setSmoothStreamingPreference("medium");
++    try {
++      renderWithProviders(<ChatPage />, {
++        initialEntries: ["/chat/test-session"],
++      });
++      await screen.findByTestId("chat-ui");
++      await act(async () => {});
++      const request = sdk.createChatRequestMessage({ query: "pace reply" });
++      const response = sdk.createChatResponseMessage();
++      mockGetSessionMessages.mockReturnValue([request, response]);
++      expect(getSmoothStreamingPermit()).toBeNull();
++      await act(async () => {
++        await capturedOptions.api.fetch({
++          input: [request.cards![0].data.input[0]],
++          chatSessionId: "test-session",
++          session_id: "test-session",
++          signal: controller.signal,
++        });
++      });
++      expect(fetch).toHaveBeenCalledWith(
++        expect.stringContaining("/console/chat"),
++        expect.objectContaining({ method: "POST", signal: controller.signal }),
++      );
++      expect(getSmoothStreamingPermit()).toMatchObject({
++        sessionId: "test-session",
++        responseId: response.id,
++      });
++      act(() => controller.abort());
++      expect(getSmoothStreamingPermit()).toBeNull();
++    } finally {
++      controller.abort();
++      setSmoothStreamingPreference(previousPreference);
++    }
++  });
++
++  it.each([
++    { initialMode: "off", prefix: "data: ", expectedUsage: 123 },
++    { initialMode: "off", prefix: "data:", expectedUsage: undefined },
++    { initialMode: "medium", prefix: "data: ", expectedUsage: 123 },
++  ] as const)(
++    "preserves disabled submission stream and usage semantics ($initialMode, $prefix)",
++    async ({ initialMode, prefix, expectedUsage }) => {
++      const sdk = await import(
++        "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
++      );
++      const { getSmoothStreamingPermit, SMOOTH_USAGE_GENERATION } =
++        await import("./smoothStreamingText");
++      const { useTurnUsageStore } = await import("./turnUsageStore");
++      const { getSmoothStreamingPreference, setSmoothStreamingPreference } =
++        await import("../../utils/chatDisplayPreference");
++      const previousPreference = getSmoothStreamingPreference();
++      const controller = new AbortController();
++      const store = useTurnUsageStore.getState();
++      store.invalidateTurn();
++      setSmoothStreamingPreference(initialMode);
++      const events = [
++        { type: "turn_usage", usage: { total_tokens: 123 } },
++        {
++          object: "response",
++          status: "completed",
++          output: [
++            {
++              type: "message",
++              role: "assistant",
++              content: [{ type: "text", text: "reply" }],
++            },
++          ],
++        },
++      ];
++      const wire = events
++        .map((event) => prefix + JSON.stringify(event) + "\n\n")
++        .join("");
++      try {
++        renderWithProviders(<ChatPage />, {
++          initialEntries: ["/chat/test-session"],
++        });
++        await screen.findByTestId("chat-ui");
++        await act(async () => {});
++        const request = sdk.createChatRequestMessage({ query: "pace reply" });
++        const response = sdk.createChatResponseMessage();
++        mockGetSessionMessages.mockReturnValue([request, response]);
++        vi.mocked(fetch).mockImplementation(async (url, init) =>
++          String(url).endsWith("/console/chat") && init?.method === "POST"
++            ? new Response(wire)
++            : Response.json({ status: "idle", messages: [] }),
++        );
++        let received!: Response;
++        await act(async () => {
++          received = await capturedOptions.api.fetch({
++            input: [request.cards![0].data.input[0]],
++            chatSessionId: "test-session",
++            session_id: "test-session",
++            signal: controller.signal,
++          });
++        });
++        if (initialMode === "off") {
++          expect(getSmoothStreamingPermit()).toBeNull();
++          // Enabling only affects a subsequent submission, not this stream.
++          act(() => setSmoothStreamingPreference("medium"));
++        } else {
++          expect(getSmoothStreamingPermit()?.responseId).toBe(response.id);
++          act(() => setSmoothStreamingPreference("off"));
++        }
++        let receivedWire = "";
++        await act(async () => {
++          receivedWire = await received.text();
++        });
++        if (initialMode === "off") {
++          expect(receivedWire).toBe(wire);
++          expect(getSmoothStreamingPermit()).toBeNull();
++        } else {
++          // Already-tagged frames still reach the generation-aware parser.
++          expect(receivedWire).toContain(SMOOTH_USAGE_GENERATION);
++        }
++        const receivedEvents = receivedWire
++          .split("\n")
++          .filter((line) => line.startsWith("data:"))
++          .map((line) => line.slice(5).trim());
++        expect(receivedEvents).toHaveLength(2);
++        act(() => {
++          expect(
++            capturedOptions.api.responseParser(receivedEvents[0]),
++          ).toBeNull();
++          const terminal = capturedOptions.api.responseParser(
++            receivedEvents[1],
++          );
++          expect(terminal).toEqual(events[1]);
++          expect(terminal).not.toHaveProperty(SMOOTH_USAGE_GENERATION);
++        });
++        expect(useTurnUsageStore.getState().snapshot?.usage?.total_tokens).toBe(
++          expectedUsage,
++        );
++      } finally {
++        controller.abort();
++        store.invalidateTurn();
++        setSmoothStreamingPreference(previousPreference);
++      }
++    },
++  );
++  it("captures persisted reconnect history ownership independently of pacing", async () => {
++    const { hasPendingLiveTurn } = await import("./chatHistoryRefresh");
++    const { getSmoothStreamingPreference, setSmoothStreamingPreference } =
++      await import("../../utils/chatDisplayPreference");
++    const previousPreference = getSmoothStreamingPreference();
++    setSmoothStreamingPreference("off");
++    try {
++      renderWithProviders(<ChatPage />, {
++        initialEntries: ["/chat/test-session"],
++      });
++      await screen.findByTestId("chat-ui");
++      await act(async () => {});
++      const response = {
++        id: "persisted-reply",
++        role: "assistant" as const,
++        msgStatus: "generating" as const,
++        cards: [
++          {
++            code: "AgentScopeRuntimeResponseCard",
++            data: {
++              status: "in_progress",
++              metadata: { turn_id: "resumed-turn" },
++              output: [],
++            },
++          },
++        ],
++      };
++      mockGetSessionMessages.mockReturnValue([response]);
++      expect(hasPendingLiveTurn([response])).toBe(false);
++      await act(async () => {
++        await capturedOptions.api.reconnect({
++          chatSessionId: "test-session",
++          signal: new AbortController().signal,
++        });
++      });
++      expect(hasPendingLiveTurn([response])).toBe(true);
++      expect(fetch).toHaveBeenCalledWith(
++        expect.stringContaining("/console/chat"),
++        expect.objectContaining({ method: "POST" }),
++      );
++    } finally {
++      setSmoothStreamingPreference(previousPreference);
++    }
++  });
++
+   // ── reconnect callback → calls fetch ───────────────────────────────────
+   it("reconnect callback invokes fetch with reconnect body", async () => {
+     const chatId = "90000000-0000-4000-8000-000000000002";
+diff --git a/console/src/pages/Chat/HostBubbles.render.test.tsx b/console/src/pages/Chat/HostBubbles.render.test.tsx
+index 1712f73892a128cb3c569516efc10d53a3e1b70d..dff49209adefa6e883f672c0494b784aaa05cf33 100644
+--- a/console/src/pages/Chat/HostBubbles.render.test.tsx
++++ b/console/src/pages/Chat/HostBubbles.render.test.tsx
+@@ -1,6 +1,10 @@
+ import { act, cleanup, render, screen } from "@testing-library/react";
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import type { ReactNode } from "react";
++import Stream from "@agentscope-ai/chat/lib/Stream";
++import AgentScopeRuntimeResponseBuilder from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/AgentScopeRuntime/Response/Builder";
++import { wrapChatResponseUsageStream } from "./turnUsage";
++import { useTurnUsageStore } from "./turnUsageStore";
+ import ComposedProvider from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/ChatAnywhere/ComposedProvider";
+ import { ChatAnywhereMessagesContext } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereMessagesContext";
+ import { HandoffHistory, useHandoffTarget } from "./handoffContext";
+@@ -19,10 +23,20 @@ import { TurnForkAction } from "./TurnForkAction";
+ import { getApiUrl } from "../../api/config";
+ import { contentToRequestParts, type CopyableResponse } from "./utils";
+ import * as assistantMarkdown from "./AssistantMarkdown";
++import * as hostHooks from "../../plugins/hostSdk/hooks";
++import {
++  reserveSmoothStreamingIntent,
++  deferSmoothStreamingUsage,
++  releaseSmoothStreamingUsage,
++  claimSmoothStreamingPermit,
++  getSmoothStreamingPermit,
++  cancelSmoothStreamingPermit,
++} from "./smoothStreamingText";
+ import { ChatScalar, ChatList } from "../../plugins/registry/slotKeys";
+ import {
+   setAssistantMessageDisplayPreference,
+   setShowThinkingPreference,
++  setSmoothStreamingPreference,
+ } from "../../utils/chatDisplayPreference";
+ 
+ const extensions = vi.hoisted(() => ({
+@@ -1240,3 +1254,284 @@ it.each([false, true])(
+     expect(user.parentElement?.firstElementChild).toBe(user);
+   },
+ );
++
++it.each([
++  "following-card",
++  "completed",
++  "canceled",
++  "error",
++  "disabled",
++] as const)(
++  "paces only the latest live text and flushes before %s",
++  async (boundary) => {
++    const agent = vi
++      .spyOn(hostHooks, "useHostSelectedAgent")
++      .mockReturnValue({ id: "paced-agent" });
++    const session = vi
++      .spyOn(hostHooks, "useHostCurrentSession")
++      .mockReturnValue({ id: "paced-session" });
++    const markdown = vi
++      .spyOn(assistantMarkdown, "AssistantMarkdown")
++      .mockImplementation(({ content }) => <span>{content}</span>);
++    const visit = {};
++    const intent = reserveSmoothStreamingIntent(
++      "paced-agent",
++      "paced-session",
++      visit,
++      "paced-response",
++    );
++    const permit = claimSmoothStreamingPermit(intent, {
++      agentId: "paced-agent",
++      sessionId: "paced-session",
++      visit,
++      isCurrent: true,
++      aborted: false,
++    })!;
++    let view: ReturnType<typeof render> | undefined;
++    vi.useFakeTimers();
++    try {
++      setAssistantMessageDisplayPreference("expanded");
++      setSmoothStreamingPreference("medium");
++      const first = {
++        id: "paced-first",
++        role: "assistant",
++        type: "message",
++        status: "in_progress",
++        content: [{ type: "text", text: "start" }],
++      };
++      const full = {
++        ...first,
++        content: [{ type: "text", text: "start" + "𠮷abc".repeat(20) }],
++      };
++      const original = structuredClone(full);
++      const unrelated = {
++        ...first,
++        id: "unrelated",
++        status: "completed",
++        content: [{ type: "text", text: "unrelated historical text" }],
++      };
++      const card = (
++        output: unknown[],
++        status = "in_progress",
++        id = "paced-response",
++        error?: { code: string; message: string },
++      ) =>
++        provider(
++          <HostResponseCard
++            id={id}
++            data={{ id: "r", status, output, ...(error ? { error } : {}) }}
++            isLast
++          />,
++        );
++      view = render(card([unrelated, first]));
++      expect(screen.getByText("start")).toBeInTheDocument();
++      expect(
++        markdown.mock.calls.find(
++          ([props]) => props.content === unrelated.content[0].text,
++        )?.[0].immediate,
++      ).not.toBe(true);
++      expect(
++        markdown.mock.calls.find(
++          ([props]) => props.content === first.content[0].text,
++        )?.[0].immediate,
++      ).toBe(true);
++      view.rerender(card([unrelated, full]));
++      await act(async () => {
++        await vi.advanceTimersByTimeAsync(50);
++      });
++      expect(screen.queryByText(full.content[0].text)).toBeNull();
++      const boundaryCallIndex = markdown.mock.calls.length;
++      if (boundary === "following-card") {
++        view.rerender(
++          card([
++            unrelated,
++            full,
++            {
++              id: "tool-next",
++              role: "assistant",
++              type: "function_call",
++              status: "in_progress",
++              content: [],
++            },
++          ]),
++        );
++        expect(screen.getByText("tool content")).toBeInTheDocument();
++      } else if (boundary === "disabled") {
++        act(() => setSmoothStreamingPreference("off"));
++      } else if (boundary === "error") {
++        view.rerender(
++          card([unrelated, full], "in_progress", "paced-response", {
++            code: "synthetic",
++            message: "synthetic error",
++          }),
++        );
++      } else {
++        view.rerender(card([unrelated, full], boundary));
++      }
++      expect(screen.getByText(full.content[0].text)).toBeInTheDocument();
++      const flushCalls = markdown.mock.calls
++        .slice(boundaryCallIndex)
++        .filter(([props]) => props.messageId === "paced-first:0");
++      expect(flushCalls.length).toBeGreaterThan(0);
++      expect(flushCalls[0][0].immediate).toBe(true);
++      for (const [props] of flushCalls) {
++        expect(props.content).toBe(full.content[0].text);
++      }
++      expect(full).toEqual(original);
++      if (boundary === "following-card" || boundary === "disabled") {
++        view.rerender(card([full], "completed", "other-response"));
++        expect(getSmoothStreamingPermit()).toBe(permit);
++        view.rerender(card([full], "completed"));
++      }
++      expect(getSmoothStreamingPermit()).toBeNull();
++    } finally {
++      view?.unmount();
++      vi.useRealTimers();
++      markdown.mockRestore();
++      agent.mockRestore();
++      session.mockRestore();
++      cancelSmoothStreamingPermit(permit);
++      setSmoothStreamingPreference("off");
++    }
++  },
++);
++
++it("flushes prefetched SSE text before publishing usage and paces the next text", async () => {
++  const agent = vi
++    .spyOn(hostHooks, "useHostSelectedAgent")
++    .mockReturnValue({ id: "usage-agent" });
++  const session = vi
++    .spyOn(hostHooks, "useHostCurrentSession")
++    .mockReturnValue({ id: "usage-session" });
++  const markdown = vi
++    .spyOn(assistantMarkdown, "AssistantMarkdown")
++    .mockImplementation(({ content }) => <span>{content}</span>);
++  const visit = {};
++  const intent = reserveSmoothStreamingIntent(
++    "usage-agent",
++    "usage-session",
++    visit,
++    "usage-response",
++  );
++  const permit = claimSmoothStreamingPermit(intent, {
++    agentId: "usage-agent",
++    sessionId: "usage-session",
++    visit,
++    isCurrent: true,
++    aborted: false,
++  })!;
++  const store = useTurnUsageStore.getState();
++  const turn = store.beginTurn("usage-agent", "usage-session");
++  store.setSnapshot(null);
++  let view: ReturnType<typeof render> | undefined;
++  let stream: AsyncIterator<{ data?: unknown }> | undefined;
++  const text = "prior".repeat(40);
++  const subsequent = "later".repeat(40);
++  const first = "start";
++  const usage = { type: "turn_usage", usage: { total_tokens: 100 } };
++  const delta = (value: string) => ({
++    object: "content",
++    type: "text",
++    delta: true,
++    msg_id: "usage-text",
++    status: "in_progress",
++    text: value,
++  });
++  const encoder = new TextEncoder();
++  try {
++    setAssistantMessageDisplayPreference("expanded");
++    setSmoothStreamingPreference("medium");
++    const builder = new AgentScopeRuntimeResponseBuilder({
++      id: "r",
++      status: AgentScopeRuntimeRunStatus.InProgress,
++      created_at: 0,
++    });
++    builder.handle({
++      object: "message",
++      id: "usage-text",
++      role: "assistant",
++      type: "message",
++      status: "in_progress",
++      content: [],
++    } as Parameters<typeof builder.handle>[0]);
++    const snapshot = (value: string) =>
++      builder.handle(delta(value) as Parameters<typeof builder.handle>[0]);
++    const card = (data: ReturnType<typeof builder.handle>) =>
++      provider(
++        <HostResponseCard id="usage-response" data={{ ...data }} isLast />,
++      );
++    view = render(card(snapshot(first)));
++    const body = new ReadableStream<Uint8Array>({
++      start(controller) {
++        // Same upstream chunk: the usage transform may observe the usage
++        // before the SDK has applied even the first of these deltas.
++        controller.enqueue(
++          encoder.encode(
++            [delta(text), usage, delta(subsequent)]
++              .map((event) => "data: " + JSON.stringify(event) + "\n\n")
++              .join(""),
++          ),
++        );
++      },
++    });
++    const response = wrapChatResponseUsageStream(
++      new Response(body),
++      { current: null },
++      turn,
++      undefined,
++      (raw, publish) => deferSmoothStreamingUsage(intent, raw, publish),
++    );
++    stream = Stream<{ data?: unknown }>({ readableStream: response.body! })[
++      Symbol.asyncIterator
++    ]();
++    const before = await stream.next();
++    expect(JSON.parse(String(before.value?.data)).text).toBe(text);
++    expect(useTurnUsageStore.getState().snapshot).toBeNull();
++    view.rerender(
++      card(
++        builder.handle(
++          JSON.parse(String(before.value?.data)) as Parameters<
++            typeof builder.handle
++          >[0],
++        ),
++      ),
++    );
++    expect(screen.queryByText(first + text)).toBeNull();
++
++    const boundary = await stream.next();
++    expect(JSON.parse(String(boundary.value?.data))).toEqual(usage);
++    expect(useTurnUsageStore.getState().snapshot).toBeNull();
++    act(() =>
++      releaseSmoothStreamingUsage(
++        intent.generation,
++        String(boundary.value?.data),
++      ),
++    );
++    expect(screen.getByText(first + text)).toBeInTheDocument();
++    expect(useTurnUsageStore.getState().snapshot?.usage?.total_tokens).toBe(
++      100,
++    );
++
++    const after = await stream.next();
++    view.rerender(
++      card(
++        builder.handle(
++          JSON.parse(String(after.value?.data)) as Parameters<
++            typeof builder.handle
++          >[0],
++        ),
++      ),
++    );
++    expect(screen.getByText(first + text)).toBeInTheDocument();
++    expect(screen.queryByText(first + text + subsequent)).toBeNull();
++  } finally {
++    await stream?.return?.(undefined);
++    view?.unmount();
++    markdown.mockRestore();
++    agent.mockRestore();
++    session.mockRestore();
++    cancelSmoothStreamingPermit(permit);
++    useTurnUsageStore.getState().invalidateTurn();
++    setSmoothStreamingPreference("off");
++  }
++});
+diff --git a/console/src/pages/Chat/HostBubbles.tsx b/console/src/pages/Chat/HostBubbles.tsx
+index bb5368c26748f8dc39e7d329a40adf94549b9ede..997c3a1c8ffd740f58c4810d67d68d931256cb6e 100644
+--- a/console/src/pages/Chat/HostBubbles.tsx
++++ b/console/src/pages/Chat/HostBubbles.tsx
+@@ -83,9 +83,26 @@ import LazyAccordion from "./LazyAccordion";
+ import {
+   getAssistantMessageDisplayPreference,
+   getShowThinkingPreference,
++  getSmoothStreamingPreference,
+   subscribeChatDisplayPreference,
+   type AssistantMessageDisplayPreference,
++  type SmoothStreamingPreference,
+ } from "../../utils/chatDisplayPreference";
++import {
++  getSmoothStreamingPermit,
++  getSmoothStreamingUsageBoundary,
++  cancelSmoothStreamingPermit,
++  isSmoothStreamingResponseRunning,
++  matchesSmoothStreamingPermit,
++  selectSmoothTextTail,
++  subscribeSmoothStreamingPermit,
++  type SmoothTextTail,
++} from "./smoothStreamingText";
++import {
++  useHostCurrentSession,
++  useHostSelectedAgent,
++} from "../../plugins/hostSdk/hooks";
++import { useSmoothStreamingText } from "./useSmoothStreamingText";
+ import {
+   MeasuredMessageWindow,
+   RESPONSE_WINDOW_LIMIT,
+@@ -184,8 +201,12 @@ export function DeferredHistoryContent({
+ 
+ const HostMessage = React.memo(function HostMessage({
+   data,
++  pacedText,
++  immediate,
+ }: {
+   data: IAgentScopeRuntimeMessage;
++  pacedText?: SmoothTextTail;
++  immediate?: boolean;
+ }) {
+   const replaceMediaURL = useChatAnywhereOptions(
+     (options) => options.api?.replaceMediaURL,
+@@ -248,7 +269,12 @@ const HostMessage = React.memo(function HostMessage({
+                           : 0
+                       }
+                       messageId={contentId(index)}
+-                      content={item.text}
++                      content={
++                        pacedText?.contentIndex === index
++                          ? pacedText.text
++                          : item.text
++                      }
++                      immediate={immediate}
+                       cursor={
+                         !history &&
+                         item.status === AgentScopeRuntimeRunStatus.InProgress
+@@ -331,7 +357,11 @@ const HistoryResponseMessage = React.memo(function HistoryResponseMessage({
+   return renderResponseMessageContent(item);
+ });
+ 
+-function renderResponseMessage(item: IAgentScopeRuntimeMessage) {
++function renderResponseMessage(
++  item: IAgentScopeRuntimeMessage,
++  projection?: SmoothTextTail,
++  immediate?: boolean,
++) {
+   const metadata = (
+     item as IAgentScopeRuntimeMessage & {
+       metadata?: Record<string, unknown> | null;
+@@ -342,7 +372,11 @@ function renderResponseMessage(item: IAgentScopeRuntimeMessage) {
+   return metadata?.qwenpaw_history ? (
+     <HistoryResponseMessage key={responseMessageKey(item)} item={item} />
+   ) : (
+-    renderResponseMessageContent(item)
++    renderResponseMessageContent(
++      item,
++      projection?.messageId === item.id ? projection : undefined,
++      immediate,
++    )
+   );
+ }
+ 
+@@ -352,7 +386,11 @@ function responseMessageKey(item: IAgentScopeRuntimeMessage) {
+     : item.id;
+ }
+ 
+-function renderResponseMessageContent(item: IAgentScopeRuntimeMessage) {
++function renderResponseMessageContent(
++  item: IAgentScopeRuntimeMessage,
++  pacedText?: SmoothTextTail,
++  immediate?: boolean,
++) {
+   if (
+     getHistoryContentFragment(item)?.serialized_start !== undefined &&
+     !item.content?.length
+@@ -363,24 +401,42 @@ function renderResponseMessageContent(item: IAgentScopeRuntimeMessage) {
+   }
+   switch (item.type) {
+     case AgentScopeRuntimeMessageType.MESSAGE:
+-      return <HostMessage key={responseMessageKey(item)} data={item} />;
++      return (
++        <HostMessage
++          key={responseMessageKey(item)}
++          data={item}
++          pacedText={pacedText}
++          immediate={immediate}
++        />
++      );
+     case AgentScopeRuntimeMessageType.MCP_APPROVAL_REQUEST:
+       return (
+         <ResponseTool key={responseMessageKey(item)} data={item} isApproval />
+       );
+-    case AgentScopeRuntimeMessageType.REASONING:
++    case AgentScopeRuntimeMessageType.REASONING: {
++      const display = pacedText
++        ? {
++            ...item,
++            content: item.content.map((part, index) =>
++              part.type === AgentScopeRuntimeContentType.TEXT &&
++              index === pacedText.contentIndex
++                ? { ...part, text: pacedText.text }
++                : part,
++            ),
++          }
++        : item;
+       return (
+         <div key={responseMessageKey(item)} className={styles.reasoningStep}>
+           <ResponseReasoning
+             data={
+-              item.content.length > 1
++              display.content.length > 1
+                 ? {
+-                    ...item,
++                    ...display,
+                     content: [
+                       {
+                         type: AgentScopeRuntimeContentType.TEXT,
+-                        status: item.status,
+-                        text: item.content
++                        status: display.status,
++                        text: display.content
+                           .filter(
+                             (part) =>
+                               part.type === AgentScopeRuntimeContentType.TEXT,
+@@ -390,11 +446,12 @@ function renderResponseMessageContent(item: IAgentScopeRuntimeMessage) {
+                       },
+                     ],
+                   }
+-                : item
++                : display
+             }
+           />
+         </div>
+       );
++    }
+     case AgentScopeRuntimeMessageType.ERROR:
+       return <ResponseError key={responseMessageKey(item)} data={item} />;
+     case AgentScopeRuntimeMessageType.HEARTBEAT:
+@@ -424,9 +481,13 @@ function DefaultHostResponseCard({
+   contentPrepend,
+   contentAppend,
+   hideActions = false,
++  smoothTail = null,
++  smoothScope = "",
+ }: {
+   data: IAgentScopeRuntimeResponse;
+   hideActions?: boolean;
++  smoothTail?: SmoothTextTail | null;
++  smoothScope?: string;
+   messageId: string;
+   isLast?: boolean;
+   contentPrepend?: React.ReactNode;
+@@ -466,6 +527,29 @@ function DefaultHostResponseCard({
+     () => groupResponseMessages(messages, messageDisplayMode),
+     [messageDisplayMode, messages],
+   );
++  const smoothMode = useSyncExternalStore<SmoothStreamingPreference>(
++    subscribeChatDisplayPreference,
++    getSmoothStreamingPreference,
++    () => "off",
++  );
++  const projection = useSmoothStreamingText(
++    smoothTail,
++    smoothMode,
++    smoothScope,
++  );
++  const previousSmoothMessage = useRef<string | null>(null);
++  const smoothMessageId = smoothTail?.messageId ?? null;
++  useEffect(() => {
++    previousSmoothMessage.current = smoothMessageId;
++  }, [smoothMessageId]);
++  // A previously paced message must flush in the same render as its boundary,
++  // but opting in does not change deferred Markdown for unrelated messages.
++  const renderMessage = (item: IAgentScopeRuntimeMessage) =>
++    renderResponseMessage(
++      item,
++      projection ?? undefined,
++      item.id === smoothMessageId || item.id === previousSmoothMessage.current,
++    );
+   // Live groups grow at the end. Older pages extend a finished group at
+   // the beginning. Keep its other edge stable for layout and explicit toggles.
+   const generating = AgentScopeRuntimeResponseBuilder.maybeGenerating(data);
+@@ -519,7 +603,7 @@ function DefaultHostResponseCard({
+         }
+         render={(block, index) => {
+           if (block.kind === "message") {
+-            return renderResponseMessage(block.message);
++            return renderMessage(block.message);
+           }
+ 
+           const groupStatus = getCollapsedGroupStatus(
+@@ -536,7 +620,7 @@ function DefaultHostResponseCard({
+                   items={block.messages}
+                   id={`${messageId}:group:${stepId}`}
+                   itemKey={responseMessageKey}
+-                  render={renderResponseMessage}
++                  render={renderMessage}
+                 />
+               </React.Fragment>
+             );
+@@ -567,7 +651,7 @@ function DefaultHostResponseCard({
+                   items={block.messages}
+                   id={`${messageId}:group:${stepId}`}
+                   itemKey={responseMessageKey}
+-                  render={renderResponseMessage}
++                  render={renderMessage}
+                 />
+               )}
+             />
+@@ -657,7 +741,52 @@ function SteerResponseCard(
+     timelineEnabled,
+     metadata?.initial_user_message_id,
+   ]);
+-  if (!timelineEnabled) return <DefaultHostResponseCard {...props} />;
++  const activeAgent = useHostSelectedAgent();
++  const activeSession = useHostCurrentSession();
++  const permit = useSyncExternalStore(
++    subscribeSmoothStreamingPermit,
++    getSmoothStreamingPermit,
++    () => null,
++  );
++  const usageBoundary = useSyncExternalStore(
++    subscribeSmoothStreamingPermit,
++    getSmoothStreamingUsageBoundary,
++    () => 0,
++  );
++  const smoothMode = useSyncExternalStore<SmoothStreamingPreference>(
++    subscribeChatDisplayPreference,
++    getSmoothStreamingPreference,
++    () => "off",
++  );
++  const isFreshLiveSend =
++    smoothMode !== "off" &&
++    props.isLast === true &&
++    matchesSmoothStreamingPermit(
++      permit,
++      activeAgent.id,
++      activeSession?.id,
++      props.messageId,
++    );
++  const smoothScope = JSON.stringify([
++    activeAgent.id,
++    activeSession?.id,
++    props.messageId,
++    turnId,
++    showThinking,
++    isFreshLiveSend ? permit?.generation : null,
++    isFreshLiveSend ? usageBoundary : null,
++  ]);
++  const smoothTail = isFreshLiveSend
++    ? selectSmoothTextTail(props.data, showThinking)
++    : null;
++  if (!timelineEnabled)
++    return (
++      <DefaultHostResponseCard
++        {...props}
++        smoothTail={smoothTail}
++        smoothScope={smoothScope}
++      />
++    );
+   const lastAssistant = rows.length - 1;
+   const actionSegment = rows.reduce(
+     (last, row, index) =>
+@@ -709,6 +838,14 @@ function SteerResponseCard(
+               <DefaultHostResponseCard
+                 messageId={`${props.messageId}:${row.key}`}
+                 hideActions
++                smoothTail={
++                  index === rows.length - 1 &&
++                  row.messages[row.messages.length - 1]?.id ===
++                    smoothTail?.messageId
++                    ? smoothTail
++                    : null
++                }
++                smoothScope={smoothScope}
+                 data={
+                   {
+                     ...props.data,
+@@ -818,6 +955,25 @@ function HostResponseCardContent(props: {
+   data: ChatResponseData;
+   isLast?: boolean;
+ }) {
++  const activeAgent = useHostSelectedAgent();
++  const activeSession = useHostCurrentSession();
++  const permit = useSyncExternalStore(
++    subscribeSmoothStreamingPermit,
++    getSmoothStreamingPermit,
++    () => null,
++  );
++  const ownsPermit = matchesSmoothStreamingPermit(
++    permit,
++    activeAgent.id,
++    activeSession?.id,
++    props.id,
++  );
++  const terminal = !isSmoothStreamingResponseRunning(props.data);
++  // Includes custom response renderers that do not render the default body.
++  // A delayed completion cannot clear a different response's permit.
++  useEffect(() => {
++    if (permit && ownsPermit && terminal) cancelSmoothStreamingPermit(permit);
++  }, [ownsPermit, terminal, permit]);
+   const deferHistoryContent = React.useContext(DeferHistoryContentContext);
+   const running = AgentScopeRuntimeResponseBuilder.maybeGenerating(
+     props.data as unknown as IAgentScopeRuntimeResponse,
+diff --git a/console/src/pages/Chat/index.tsx b/console/src/pages/Chat/index.tsx
+index 4f424f70ff74e0a1b3ed4c37127b7f9b98ccb9c9..d1cb28f31d16e61c40e30fdcdd38ecc8ccc080ad 100644
+--- a/console/src/pages/Chat/index.tsx
++++ b/console/src/pages/Chat/index.tsx
+@@ -176,6 +176,19 @@ import ChatActionGroup from "./components/ChatActionGroup";
+ import ContextUsageIndicator from "./components/ContextUsageIndicator";
+ import { wrapChatResponseUsageStream } from "./turnUsage";
+ import { batchLiveChatDeltas } from "./liveDeltaBatch";
++import { getSmoothStreamingPreference } from "@/utils/chatDisplayPreference";
++import {
++  reserveSmoothStreamingIntent,
++  SMOOTH_USAGE_GENERATION,
++  isSmoothUsageTerminal,
++  tagSmoothUsageFrame,
++  deferSmoothStreamingUsage,
++  releaseSmoothStreamingUsage,
++  claimSmoothStreamingPermit,
++  cancelSmoothStreamingIntent,
++  cancelSmoothStreamingVisit,
++  suspendSmoothStreamingReconnect,
++} from "./smoothStreamingText";
+ import { SESSION_LIST_REFRESH_EVENT } from "../../stores/sessionListStore";
+ import { wrapReplayFastForward } from "./replayFastForward";
+ import {
+@@ -2113,6 +2126,15 @@ export default function ChatPage() {
+     !isSessionTransition &&
+     (location.pathname === "/" || location.pathname.startsWith("/chat"));
+   isChatActiveRef.current = isChatActivePage;
++  // Agent/session changes and leaving/re-entering Chat are distinct visits.
++  // Cleanup can only revoke the departing visit's presentation intent.
++  const smoothVisit = useMemo(() => ({}), [queueVisit, isChatActivePage]);
++  const smoothVisitRef = useRef(smoothVisit);
++  smoothVisitRef.current = smoothVisit;
++  useLayoutEffect(
++    () => () => cancelSmoothStreamingVisit(smoothVisit),
++    [smoothVisit],
++  );
+ 
+   const isChatActive = useCallback(() => isChatActiveRef.current, []);
+   const [runningVisit, setRunningVisit] = useState<object | null>(null);
+@@ -4668,6 +4690,36 @@ export default function ChatPage() {
+         submissionVisit,
+       );
+       if (isRegeneration) pending.owner = owner;
++      const presentationVisit = smoothVisitRef.current;
++      const presentationForeground =
++        fallbackLocalChatId &&
++        fallbackLocalChatId === chatIdRef.current &&
++        entrySnapshot.agentId === selectedAgentRef.current &&
++        isChatActiveRef.current &&
++        !isSessionTransitionRef.current;
++      const smoothModeAtSubmission = getSmoothStreamingPreference();
++      // Off submissions keep the existing untagged stream and usage observer.
++      // Enabling pacing takes effect on the next submission.
++      if (presentationForeground && smoothModeAtSubmission === "off")
++        cancelSmoothStreamingVisit(presentationVisit);
++      const presentationIntent =
++        fallbackLocalChatId &&
++        presentationForeground &&
++        smoothModeAtSubmission !== "off"
++          ? reserveSmoothStreamingIntent(
++              entrySnapshot.agentId,
++              fallbackLocalChatId,
++              presentationVisit,
++              owner?.freshUser ? owner.responseId : null,
++              data.signal,
++            )
++          : null;
++      if (presentationIntent)
++        data.signal?.addEventListener(
++          "abort",
++          () => cancelSmoothStreamingIntent(presentationIntent),
++          { once: true },
++        );
+       if (owner && fallbackLocalChatId === chatIdRef.current) {
+         // A rejected model gate still leaves a local pair to navigate to.
+         historyMessageWindow.setReturnToLatest(fallbackLocalChatId, () =>
+@@ -4701,6 +4753,8 @@ export default function ChatPage() {
+               ));
+           assertCurrentSubmission();
+           if (!moved) {
++            if (presentationIntent)
++              cancelSmoothStreamingIntent(presentationIntent);
+             setShowModelPrompt(true);
+             return buildModelError();
+           }
+@@ -4849,6 +4903,9 @@ export default function ChatPage() {
+           ),
+           signal: data.signal,
+         });
++      } catch (error) {
++        if (presentationIntent) cancelSmoothStreamingIntent(presentationIntent);
++        throw error;
+       } finally {
+         if (tracksSubmission) currentSync.awaitingHeaders -= 1;
+       }
+@@ -4866,6 +4923,7 @@ export default function ChatPage() {
+       if (isRegeneration) pending.accepted = response.ok;
+       // A chat without session controls passes every response on, as before.
+       if (sessionControls && response.status === 409) {
++        if (presentationIntent) cancelSmoothStreamingIntent(presentationIntent);
+         const conflict = new ApiError(409, await response.text());
+         if (queueVisitRef.current === submissionVisit) void refreshSelection();
+         const reason = conflictMessage(conflict);
+@@ -4908,6 +4966,41 @@ export default function ChatPage() {
+         sessionApi.triggerResolve(localIdToResolve);
+       }
+ 
++      if (presentationIntent) {
++        try {
++          const stillOwned = Boolean(
++            owner &&
++              localIdToResolve &&
++              getPendingHistoryWriter(
++                chatRef.current?.messages.getSessionMessages(
++                  localIdToResolve,
++                ) ?? [],
++                submissionVisit,
++              )?.owner === owner,
++          );
++          if (
++            !response.ok ||
++            !claimSmoothStreamingPermit(presentationIntent, {
++              agentId: selectedAgentRef.current,
++              sessionId: chatIdRef.current,
++              visit: smoothVisitRef.current,
++              isCurrent:
++                stillOwned &&
++                isChatActiveRef.current &&
++                !isSessionTransitionRef.current &&
++                queueVisitRef.current === submissionVisit &&
++                sessionSwitch.canSubmit(switchVersion) &&
++                requestSnapshot.agentId === presentationIntent.agentId &&
++                localIdToResolve === presentationIntent.sessionId,
++              aborted: Boolean(data.signal?.aborted),
++            })
++          )
++            cancelSmoothStreamingIntent(presentationIntent);
++        } catch {
++          // Presentation is optional, not part of accepting or consuming SSE.
++          cancelSmoothStreamingIntent(presentationIntent);
++        }
++      }
+       return wrapChatResponseUsageStream(
+         batchLiveChatDeltas(
+           wrapReplayFastForward(response, 0, () => {
+@@ -4921,12 +5014,20 @@ export default function ChatPage() {
+             }
+           }),
+           data.signal,
++          undefined,
++          presentationIntent
++            ? (frame) => tagSmoothUsageFrame(frame, presentationIntent)
++            : undefined,
+         ),
+         chatRef,
+         usageTurn,
+         usesQwenPawBackend
+           ? () => document.dispatchEvent(new Event(SESSION_LIST_REFRESH_EVENT))
+           : undefined,
++        presentationIntent
++          ? (raw, publish, atEof) =>
++              deferSmoothStreamingUsage(presentationIntent, raw, publish, atEof)
++          : undefined,
+       );
+     },
+     [
+@@ -7140,6 +7241,10 @@ export default function ChatPage() {
+           ),
+         responseParser: (chunk: string) => {
+           const payload = JSON.parse(chunk) as Record<string, unknown>;
++          const usageGeneration = payload[SMOOTH_USAGE_GENERATION];
++          delete payload[SMOOTH_USAGE_GENERATION];
++          if (isSmoothUsageTerminal(payload))
++            releaseSmoothStreamingUsage(usageGeneration, null);
+           // CoPaw's wire enum uses "cancelled"; the SDK uses "canceled".
+           // Preserve cancellation instead of fabricating a completed, empty
+           // assistant reply, including unfinished tool/content statuses.
+@@ -7243,6 +7348,7 @@ export default function ChatPage() {
+           }
+ 
+           if (payload.type === "turn_usage") {
++            releaseSmoothStreamingUsage(usageGeneration, chunk);
+             return null;
+           }
+ 
+@@ -7388,6 +7494,8 @@ export default function ChatPage() {
+               queueVisitRef.current,
+             );
+           }
++          const reconnectVisit = queueVisitRef.current;
++          const reconnectPresentationVisit = smoothVisitRef.current;
+           const reconnectIdentity =
+             sessionApi.getSessionIdentity(reconnectSessionId);
+           const snapshot = resolveChatRequestSnapshot(
+@@ -7396,6 +7504,20 @@ export default function ChatPage() {
+             {},
+             selectedAgent,
+           );
++          // A reconnect's session alone does not identify the submission.
++          // Do not infer ownership from whichever response is now generating.
++          if (
++            !data.signal?.aborted &&
++            reconnectVisit === queueVisitRef.current &&
++            reconnectSessionId === chatIdRef.current &&
++            snapshot.agentId === selectedAgentRef.current
++          )
++            suspendSmoothStreamingReconnect(
++              data.signal,
++              reconnectPresentationVisit,
++              snapshot.agentId,
++              reconnectSessionId,
++            );
+           const syncKey = `${snapshot.agentId}:${reconnectSessionId}`;
+           if (queueSessionIdRef.current === reconnectSessionId) {
+             const state = syncForVisit(syncKey);
+diff --git a/console/src/pages/Chat/liveDeltaBatch.ts b/console/src/pages/Chat/liveDeltaBatch.ts
+index 64408d2cbba4c75b349b0a37316c5af91a699915..e5a9f51285b677f5f5ffa51a2172bdca8cce8a05 100644
+--- a/console/src/pages/Chat/liveDeltaBatch.ts
++++ b/console/src/pages/Chat/liveDeltaBatch.ts
+@@ -8,6 +8,7 @@ export function batchLiveChatDeltas(
+   response: Response,
+   signal?: AbortSignal,
+   interval = RENDER_INTERVAL_MS,
++  mapFrame: (frame: string) => string = (frame) => frame,
+ ): Response {
+   if (!response.body || !response.ok) return response;
+   const reader = response.body.getReader();
+@@ -33,7 +34,8 @@ export function batchLiveChatDeltas(
+   const body = new ReadableStream<Uint8Array>({
+     start(controller) {
+       const emit = (frame: string) => {
+-        if (!closed) controller.enqueue(encoder.encode(`${frame}\n\n`));
++        if (!closed)
++          controller.enqueue(encoder.encode(`${mapFrame(frame)}\n\n`));
+       };
+       const flush = () => {
+         clearTimeout(timer);
+diff --git a/console/src/pages/Chat/smoothStreamingText.test.ts b/console/src/pages/Chat/smoothStreamingText.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f1545ea95f376942f41a584c4c602d8dd1f40822
+--- /dev/null
++++ b/console/src/pages/Chat/smoothStreamingText.test.ts
+@@ -0,0 +1,470 @@
++import { afterEach, describe, expect, it } from "vitest";
++import {
++  advanceSmoothStreaming,
++  reserveSmoothStreamingIntent,
++  claimSmoothStreamingPermit,
++  cancelSmoothStreamingIntent,
++  cancelSmoothStreamingVisit,
++  isSmoothStreamingResponseRunning,
++  matchesSmoothStreamingPermit,
++  cancelSmoothStreamingPermit,
++  getSmoothStreamingPermit,
++  initialSmoothStreamingState,
++  selectSmoothTextTail,
++  smoothTextProjection,
++  subscribeSmoothStreamingPermit,
++  suspendSmoothStreamingResponse,
++  suspendSmoothStreamingReconnect,
++  syncSmoothStreaming,
++} from "./smoothStreamingText";
++
++function message(id: string, text: string) {
++  return {
++    id,
++    role: "assistant",
++    type: "message",
++    status: "in_progress",
++    content: [{ type: "text", text }],
++  };
++}
++
++function response(output: unknown[], status = "in_progress") {
++  return { status, output };
++}
++
++describe("smooth streaming presentation", () => {
++  afterEach(() => {
++    const permit = getSmoothStreamingPermit();
++    if (permit) cancelSmoothStreamingPermit(permit);
++  });
++
++  it("defaults to full display and never animates an existing snapshot", () => {
++    const tail = selectSmoothTextTail(
++      response([message("m", "existing")]),
++      true,
++    );
++    expect(tail?.text).toBe("existing");
++    const off = initialSmoothStreamingState(tail, "off", "run");
++    expect(smoothTextProjection(off)).toBeNull();
++    const on = syncSmoothStreaming(off, tail, "medium", 10, "run");
++    expect(smoothTextProjection(on)).toBeNull();
++    expect(on.visible).toBe("existing");
++  });
++
++  it("advances appended Unicode text with bounded catch-up, preserving source", () => {
++    const start = response([message("m", "start")]);
++    let state = initialSmoothStreamingState(
++      selectSmoothTextTail(start, true),
++      "slow",
++      "run",
++    );
++    const fullText = "start" + "𠮷🙂中".repeat(100);
++    const full = response([message("m", fullText)]);
++    const original = JSON.stringify(full);
++    state = syncSmoothStreaming(
++      state,
++      selectSmoothTextTail(full, true),
++      "slow",
++      0,
++      "run",
++    );
++    state = advanceSmoothStreaming(state, "slow", 50);
++    const shown = smoothTextProjection(state)?.text ?? "";
++    expect(shown.startsWith("start")).toBe(true);
++    expect(shown.length).toBeLessThan(fullText.length);
++    const last = shown.charCodeAt(shown.length - 1);
++    expect(last >= 0xd800 && last <= 0xdbff).toBe(false);
++    state = advanceSmoothStreaming(state, "slow", 400);
++    expect(smoothTextProjection(state)).toBeNull();
++    expect(state.visible).toBe(fullText);
++    expect(JSON.stringify(full)).toBe(original);
++  });
++
++  it("flushes prior text on a tool, media, completion or error boundary", () => {
++    const text = message("m", "more text");
++    const tail = selectSmoothTextTail(response([text]), true);
++    const state = syncSmoothStreaming(
++      initialSmoothStreamingState(null, "medium", "run"),
++      tail,
++      "medium",
++      0,
++      "run",
++    );
++    expect(smoothTextProjection(state)?.text).toBe("");
++    for (const boundary of [
++      response([text, { id: "tool", type: "function_call", content: [] }]),
++      response([
++        {
++          ...text,
++          content: [...text.content, { type: "image", image_url: "fixture" }],
++        },
++      ]),
++      response([text], "completed"),
++      response([text], "canceled"),
++      { ...response([text]), error: { message: "fixture error" } },
++    ]) {
++      expect(selectSmoothTextTail(boundary, true)).toBeNull();
++      expect(
++        smoothTextProjection(
++          syncSmoothStreaming(state, null, "medium", 10, "run"),
++        ),
++      ).toBeNull();
++    }
++  });
++
++  it("does not pace hidden reasoning, history, duplicate IDs or completed parts", () => {
++    const reasoning = { ...message("r", "reason"), type: "reasoning" };
++    expect(selectSmoothTextTail(response([reasoning]), true)?.text).toBe(
++      "reason",
++    );
++    expect(selectSmoothTextTail(response([reasoning]), false)).toBeNull();
++    expect(
++      selectSmoothTextTail(
++        response([{ ...reasoning, metadata: { qwenpaw_history: true } }]),
++        true,
++      ),
++    ).toBeNull();
++    expect(
++      selectSmoothTextTail(response([reasoning, reasoning]), true),
++    ).toBeNull();
++    expect(
++      selectSmoothTextTail(
++        response([
++          {
++            ...reasoning,
++            content: [{ type: "text", text: "done", status: "completed" }],
++          },
++        ]),
++        true,
++      ),
++    ).toBeNull();
++  });
++
++  it("snaps corrected text, scope changes and disabling instead of replaying stale text", () => {
++    const first = selectSmoothTextTail(
++      response([message("same", "original")]),
++      true,
++    );
++    let state = initialSmoothStreamingState(first, "fast", "a");
++    state = syncSmoothStreaming(
++      state,
++      selectSmoothTextTail(response([message("same", "original new")]), true),
++      "fast",
++      0,
++      "a",
++    );
++    expect(smoothTextProjection(state)?.text).toBe("original");
++    const corrected = selectSmoothTextTail(
++      response([message("same", "correction")]),
++      true,
++    );
++    expect(
++      smoothTextProjection(
++        syncSmoothStreaming(state, corrected, "fast", 10, "a"),
++      ),
++    ).toBeNull();
++    expect(
++      smoothTextProjection(
++        syncSmoothStreaming(state, corrected, "fast", 10, "b"),
++      ),
++    ).toBeNull();
++    expect(
++      smoothTextProjection(
++        syncSmoothStreaming(state, corrected, "off", 10, "a"),
++      ),
++    ).toBeNull();
++  });
++
++  it("newer submission wins despite delayed acceptance and abort in another tab", () => {
++    const oldVisit = {};
++    const newVisit = {};
++    const old = reserveSmoothStreamingIntent(
++      "agent",
++      "old",
++      oldVisit,
++      "old-response",
++    );
++    const current = reserveSmoothStreamingIntent(
++      "agent",
++      "new",
++      newVisit,
++      "new-response",
++    );
++    const context = {
++      agentId: "agent",
++      sessionId: "new",
++      visit: newVisit,
++      isCurrent: true,
++      aborted: false,
++    };
++    const permit = claimSmoothStreamingPermit(current, context);
++    expect(permit).not.toBeNull();
++    expect(
++      claimSmoothStreamingPermit(old, {
++        ...context,
++        sessionId: "old",
++        visit: oldVisit,
++      }),
++    ).toBeNull();
++    cancelSmoothStreamingIntent(old);
++    cancelSmoothStreamingVisit(oldVisit);
++    expect(getSmoothStreamingPermit()).toBe(permit);
++  });
++
++  it("allocates ordering at submission, not acceptance, even within one session", () => {
++    const visit = {};
++    const context = {
++      agentId: "agent",
++      sessionId: "chat",
++      visit,
++      isCurrent: true,
++      aborted: false,
++    };
++    const old = reserveSmoothStreamingIntent("agent", "chat", visit, "first");
++    const aborted = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "aborted",
++    );
++    expect(claimSmoothStreamingPermit(old, context)).toBeNull();
++    expect(
++      claimSmoothStreamingPermit(aborted, { ...context, aborted: true }),
++    ).toBeNull();
++    expect(claimSmoothStreamingPermit(aborted, context)).toBeNull();
++    expect(getSmoothStreamingPermit()).toBeNull();
++    const current = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "second",
++    );
++    const permit = claimSmoothStreamingPermit(current, context);
++    expect(permit).not.toBeNull();
++    cancelSmoothStreamingIntent(old);
++    expect(matchesSmoothStreamingPermit(permit, "agent", "chat", "first")).toBe(
++      false,
++    );
++    expect(
++      matchesSmoothStreamingPermit(permit, "agent", "chat", "second"),
++    ).toBe(true);
++  });
++
++  it("invalidates exact departing visit and rejects old view on return", () => {
++    const first = {};
++    const returned = {};
++    const old = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      first,
++      "response",
++    );
++    const context = {
++      agentId: "agent",
++      sessionId: "chat",
++      visit: returned,
++      isCurrent: true,
++      aborted: false,
++    };
++    expect(claimSmoothStreamingPermit(old, context)).toBeNull();
++    cancelSmoothStreamingVisit(first);
++    expect(
++      claimSmoothStreamingPermit(old, { ...context, visit: first }),
++    ).toBeNull();
++    const current = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      returned,
++      "new-response",
++    );
++    const permit = claimSmoothStreamingPermit(current, context);
++    cancelSmoothStreamingVisit(first);
++    expect(getSmoothStreamingPermit()).toBe(permit);
++    cancelSmoothStreamingVisit(returned);
++    expect(getSmoothStreamingPermit()).toBeNull();
++  });
++
++  it("reconnect and terminal cleanup affect only the exact current response", () => {
++    const visit = {};
++    const context = {
++      agentId: "agent",
++      sessionId: "chat",
++      visit,
++      isCurrent: true,
++      aborted: false,
++    };
++    const old = reserveSmoothStreamingIntent("agent", "chat", visit, "old");
++    const oldPermit = claimSmoothStreamingPermit(old, context)!;
++    const current = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "current",
++    );
++    const permit = claimSmoothStreamingPermit(current, context)!;
++    cancelSmoothStreamingPermit(oldPermit);
++    suspendSmoothStreamingResponse(visit, "agent", "chat", "old");
++    suspendSmoothStreamingResponse({}, "agent", "chat", "current");
++    expect(getSmoothStreamingPermit()).toBe(permit);
++    expect(isSmoothStreamingResponseRunning(response([], "completed"))).toBe(
++      false,
++    );
++    expect(
++      isSmoothStreamingResponseRunning({ ...response([]), error: {} }),
++    ).toBe(false);
++    expect(isSmoothStreamingResponseRunning(response([]))).toBe(true);
++    suspendSmoothStreamingResponse(visit, "agent", "chat", "current");
++    expect(getSmoothStreamingPermit()).toBeNull();
++    expect(claimSmoothStreamingPermit(current, context)).toBeNull();
++  });
++
++  it("a stale reconnect cannot suspend a newer same-session permit", () => {
++    const visit = {};
++    const context = {
++      agentId: "agent",
++      sessionId: "chat",
++      visit,
++      isCurrent: true,
++      aborted: false,
++    };
++    const stale = new AbortController();
++    const staleLive = new AbortController();
++    const current = new AbortController();
++    reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "old-aborted",
++      stale.signal,
++    );
++    reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "old-live",
++      staleLive.signal,
++    );
++    stale.abort();
++    const intent = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "current",
++      current.signal,
++    );
++    const permit = claimSmoothStreamingPermit(intent, context);
++    expect(permit).not.toBeNull();
++    suspendSmoothStreamingReconnect(stale.signal, visit, "agent", "chat");
++    suspendSmoothStreamingReconnect(staleLive.signal, visit, "agent", "chat");
++    suspendSmoothStreamingReconnect(undefined, visit, "agent", "chat");
++    suspendSmoothStreamingReconnect(
++      new AbortController().signal,
++      visit,
++      "agent",
++      "chat",
++    );
++    suspendSmoothStreamingReconnect(current.signal, {}, "agent", "chat");
++    suspendSmoothStreamingReconnect(current.signal, visit, "other", "chat");
++    suspendSmoothStreamingReconnect(current.signal, visit, "agent", "other");
++    expect(getSmoothStreamingPermit()).toBe(permit);
++    suspendSmoothStreamingReconnect(current.signal, visit, "agent", "chat");
++    expect(getSmoothStreamingPermit()).toBeNull();
++    expect(claimSmoothStreamingPermit(intent, context)).toBeNull();
++  });
++
++  it("a reused or aborted original signal cannot identify a reconnect", () => {
++    const visit = {};
++    const context = {
++      agentId: "agent",
++      sessionId: "chat",
++      visit,
++      isCurrent: true,
++      aborted: false,
++    };
++    const reused = new AbortController();
++    reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "first",
++      reused.signal,
++    );
++    const second = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "second",
++      reused.signal,
++    );
++    const permit = claimSmoothStreamingPermit(second, context);
++    expect(permit).not.toBeNull();
++    suspendSmoothStreamingReconnect(reused.signal, visit, "agent", "chat");
++    expect(getSmoothStreamingPermit()).toBe(permit);
++    const aborted = new AbortController();
++    const later = reserveSmoothStreamingIntent(
++      "agent",
++      "chat",
++      visit,
++      "later",
++      aborted.signal,
++    );
++    const laterPermit = claimSmoothStreamingPermit(later, context);
++    expect(laterPermit).not.toBeNull();
++    aborted.abort();
++    suspendSmoothStreamingReconnect(aborted.signal, visit, "agent", "chat");
++    expect(getSmoothStreamingPermit()).toBe(laterPermit);
++    // The exact submission's existing abort callback, not reconnect, owns
++    // invalidation. The test invokes the callback's production primitive.
++    cancelSmoothStreamingIntent(later);
++    expect(getSmoothStreamingPermit()).toBeNull();
++  });
++
++  it("does not grant ambiguous, obsolete or aborted submission identity", () => {
++    const visit = {};
++    const context = {
++      agentId: "agent",
++      sessionId: "chat",
++      visit,
++      isCurrent: true,
++      aborted: false,
++    };
++    const unsubscribe = subscribeSmoothStreamingPermit(() => {
++      throw new Error("fixture listener");
++    });
++    try {
++      const unknown = reserveSmoothStreamingIntent(
++        "agent",
++        "chat",
++        visit,
++        null,
++      );
++      expect(claimSmoothStreamingPermit(unknown, context)).toBeNull();
++      for (const invalid of [
++        { ...context, isCurrent: false },
++        { ...context, agentId: "other" },
++        { ...context, sessionId: "other" },
++        { ...context, aborted: true },
++      ]) {
++        const invalidIntent = reserveSmoothStreamingIntent(
++          "agent",
++          "chat",
++          visit,
++          "writer",
++        );
++        expect(claimSmoothStreamingPermit(invalidIntent, invalid)).toBeNull();
++        expect(claimSmoothStreamingPermit(invalidIntent, context)).toBeNull();
++      }
++      const current = reserveSmoothStreamingIntent(
++        "agent",
++        "chat",
++        visit,
++        "writer",
++      );
++      expect(claimSmoothStreamingPermit(current, context)).not.toBeNull();
++      cancelSmoothStreamingIntent(current);
++      expect(getSmoothStreamingPermit()).toBeNull();
++    } finally {
++      unsubscribe();
++    }
++  });
++});
+diff --git a/console/src/pages/Chat/smoothStreamingText.ts b/console/src/pages/Chat/smoothStreamingText.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..92f9224e9e102bf161d2dd5ccc1e16bb4f9e6726
+--- /dev/null
++++ b/console/src/pages/Chat/smoothStreamingText.ts
+@@ -0,0 +1,477 @@
++import { flushSync } from "react-dom";
++import {
++  getSmoothStreamingPreference,
++  type SmoothStreamingPreference,
++} from "../../utils/chatDisplayPreference";
++
++export const SMOOTH_STREAMING_INTERVAL_MS = 50;
++const MAX_DISPLAY_LAG_MS = 400;
++const CHARACTERS_PER_SECOND = { slow: 60, medium: 90, fast: 120 } as const;
++
++export interface SmoothTextTail {
++  messageId: string;
++  contentIndex: number;
++  text: string;
++}
++
++export interface SmoothStreamingState {
++  scope: string;
++  enabled: boolean;
++  tail: SmoothTextTail | null;
++  visible: string;
++  pendingSince: number | null;
++}
++
++function object(value: unknown): Record<string, unknown> | undefined {
++  return value !== null && typeof value === "object" && !Array.isArray(value)
++    ? (value as Record<string, unknown>)
++    : undefined;
++}
++
++/**
++ * Only the last live assistant text part is eligible. Any later message or
++ * content part, including a tool/approval/media item, makes earlier text
++ * immediately visible. History is never animated.
++ */
++export function selectSmoothTextTail(
++  response: unknown,
++  showThinking: boolean,
++): SmoothTextTail | null {
++  const data = object(response);
++  if (
++    !data ||
++    (data.status !== "created" && data.status !== "in_progress") ||
++    data.error ||
++    object(data.metadata)?.qwenpaw_history ||
++    !Array.isArray(data.output)
++  )
++    return null;
++  const message = object(data.output[data.output.length - 1]);
++  if (
++    !message ||
++    message.role !== "assistant" ||
++    (message.type !== "message" &&
++      !(showThinking && message.type === "reasoning")) ||
++    object(message.metadata)?.qwenpaw_history ||
++    object(message.metadata)?.qwenpaw_history_fragment ||
++    typeof message.id !== "string" ||
++    data.output.filter((item) => object(item)?.id === message.id).length !==
++      1 ||
++    !Array.isArray(message.content)
++  )
++    return null;
++  const contentIndex = message.content.length - 1;
++  const part = object(message.content[contentIndex]);
++  if (
++    !part ||
++    part.type !== "text" ||
++    typeof part.text !== "string" ||
++    (part.status ?? message.status) !== "in_progress"
++  )
++    return null;
++  return { messageId: message.id, contentIndex, text: part.text };
++}
++
++export function initialSmoothStreamingState(
++  tail: SmoothTextTail | null,
++  mode: SmoothStreamingPreference,
++  scope: string,
++): SmoothStreamingState {
++  return {
++    scope,
++    enabled: mode !== "off",
++    tail: mode === "off" ? null : tail,
++    // Mounting/reconnecting to an existing snapshot must not replay its text.
++    visible: mode === "off" ? "" : tail?.text ?? "",
++    pendingSince: null,
++  };
++}
++
++function samePart(a: SmoothTextTail | null, b: SmoothTextTail): boolean {
++  return (
++    a !== null &&
++    a.messageId === b.messageId &&
++    a.contentIndex === b.contentIndex
++  );
++}
++
++/** Synchronize to an immutable SDK response snapshot, never its transport. */
++export function syncSmoothStreaming(
++  state: SmoothStreamingState,
++  tail: SmoothTextTail | null,
++  mode: SmoothStreamingPreference,
++  now: number,
++  scope: string,
++): SmoothStreamingState {
++  if (state.scope !== scope)
++    return initialSmoothStreamingState(tail, mode, scope);
++  if (mode === "off") {
++    return state.enabled
++      ? initialSmoothStreamingState(null, mode, scope)
++      : state;
++  }
++  if (!state.enabled) return initialSmoothStreamingState(tail, mode, scope);
++  if (!tail) {
++    return state.tail ? initialSmoothStreamingState(null, mode, scope) : state;
++  }
++  if (samePart(state.tail, tail)) {
++    if (state.tail?.text === tail.text) return state;
++    // Non-appending snapshots (history correction, reset, reconnect) snap to
++    // the authoritative source rather than replaying or retaining old text.
++    if (!tail.text.startsWith(state.tail?.text ?? ""))
++      return initialSmoothStreamingState(tail, mode, scope);
++    return {
++      ...state,
++      tail,
++      pendingSince: state.pendingSince ?? now,
++    };
++  }
++  return {
++    scope,
++    enabled: true,
++    tail,
++    visible: "",
++    pendingSince: tail.text ? now : null,
++  };
++}
++
++/** Adaptive catch-up bounds presentation lag without splitting surrogate pairs. */
++export function advanceSmoothStreaming(
++  state: SmoothStreamingState,
++  mode: SmoothStreamingPreference,
++  now: number,
++): SmoothStreamingState {
++  if (
++    mode === "off" ||
++    !state.enabled ||
++    !state.tail ||
++    state.pendingSince === null
++  )
++    return state;
++  const remaining = Array.from(state.tail.text.slice(state.visible.length));
++  const timeLeft = MAX_DISPLAY_LAG_MS - Math.max(0, now - state.pendingSince);
++  const ticksLeft = Math.max(
++    1,
++    Math.ceil(timeLeft / SMOOTH_STREAMING_INTERVAL_MS),
++  );
++  const normal = Math.max(
++    1,
++    Math.round(
++      (CHARACTERS_PER_SECOND[mode] * SMOOTH_STREAMING_INTERVAL_MS) / 1000,
++    ),
++  );
++  const count = Math.max(normal, Math.ceil(remaining.length / ticksLeft));
++  const visible = state.visible + remaining.slice(0, count).join("");
++  return {
++    ...state,
++    visible,
++    pendingSince: visible === state.tail.text ? null : state.pendingSince,
++  };
++}
++
++/** An optional presentation-only override for precisely one text part. */
++export function smoothTextProjection(
++  state: SmoothStreamingState,
++): SmoothTextTail | null {
++  return state.tail && state.visible !== state.tail.text
++    ? { ...state.tail, text: state.visible }
++    : null;
++}
++
++/** A foreground submission reserves its generation before any async work.
++ * Only its own accepted SDK response may pace. This state is never serialized.
++ */
++export interface SmoothStreamingIntent {
++  readonly agentId: string;
++  readonly sessionId: string;
++  readonly visit: object;
++  readonly responseId: string | null;
++  readonly generation: number;
++}
++
++export type SmoothStreamingPermit = SmoothStreamingIntent & {
++  readonly responseId: string;
++};
++
++let generation = 0;
++let latestIntent: SmoothStreamingIntent | null = null;
++let activePermit: SmoothStreamingPermit | null = null;
++// Only a transport signal bound once to a foreground generation can identify
++// that generation later. Reuse makes the signal ambiguous for reconnect.
++const intentBySignal = new WeakMap<AbortSignal, SmoothStreamingIntent | null>();
++const permitListeners = new Set<() => void>();
++let usageBoundary = 0;
++let usageTerminalReached = false;
++let pendingUsage: Array<{ raw: string | null; publish: () => void }> = [];
++
++// The SDK parser receives only a data string, not the request identity. Tag
++// only local presentation boundaries, then remove the tag before the builder.
++export const SMOOTH_USAGE_GENERATION = "__qwenpaw_smooth_usage_generation";
++
++export function isSmoothUsageTerminal(
++  payload: Record<string, unknown>,
++): boolean {
++  return (
++    payload.object === "response" &&
++    ["completed", "failed", "canceled", "cancelled"].includes(
++      String(payload.status),
++    )
++  );
++}
++
++export function tagSmoothUsageFrame(
++  frame: string,
++  intent: SmoothStreamingIntent,
++): string {
++  if (!frame.includes("turn_usage") && !frame.includes('"response"'))
++    return frame;
++  return frame
++    .split("\n")
++    .map((line) => {
++      if (!line.startsWith("data:")) return line;
++      try {
++        const payload = JSON.parse(line.slice(5)) as Record<string, unknown>;
++        if (payload.type !== "turn_usage" && !isSmoothUsageTerminal(payload))
++          return line;
++        return (
++          "data: " +
++          JSON.stringify({
++            ...payload,
++            [SMOOTH_USAGE_GENERATION]: intent.generation,
++          })
++        );
++      } catch {
++        return line;
++      }
++    })
++    .join("\n");
++}
++
++function notifyPermitListeners(): void {
++  permitListeners.forEach((notify) => {
++    try {
++      notify();
++    } catch {
++      // A presentation subscriber must never interrupt an accepted send.
++    }
++  });
++}
++
++function setPermit(permit: SmoothStreamingPermit | null): void {
++  if (permit === activePermit) return;
++  // After cancellation or supersession the old presentation is no longer
++  // paced. Existing usage-turn token checks still decide whether its updates
++  // may be accepted.
++  const abandoned = pendingUsage;
++  pendingUsage = [];
++  usageTerminalReached = false;
++  activePermit = permit;
++  notifyPermitListeners();
++  if (abandoned.length)
++    queueMicrotask(() => abandoned.forEach(({ publish }) => publish()));
++}
++
++export function getSmoothStreamingUsageBoundary(): number {
++  return usageBoundary;
++}
++
++/** The usage observer may read ahead of the SDK's response parser. Publish
++ * only when that parser reaches the matching frame, not when it is fetched.
++ * The authoritative SDK response and usage values are unchanged. */
++export function deferSmoothStreamingUsage(
++  intent: SmoothStreamingIntent,
++  raw: string | null,
++  publish: () => void,
++  atEof = false,
++): boolean {
++  if (
++    activePermit?.generation !== intent.generation ||
++    usageTerminalReached ||
++    getSmoothStreamingPreference() === "off"
++  )
++    return false;
++  const boundary = raw?.trim() ?? null;
++  if (atEof && boundary !== null) {
++    // A non-terminal EOF has no parser event of its own. Attach the final
++    // publication to the last unread usage frame, or publish immediately if
++    // the SDK has already consumed that frame.
++    let index = pendingUsage.length - 1;
++    while (index >= 0 && pendingUsage[index].raw !== boundary) index--;
++    if (index === -1) return false;
++    const previous = pendingUsage[index].publish;
++    pendingUsage[index].publish = () => {
++      previous();
++      publish();
++    };
++    return true;
++  }
++  pendingUsage.push({ raw: boundary, publish });
++  return true;
++}
++
++export function releaseSmoothStreamingUsage(
++  generation: unknown,
++  raw: string | null,
++): void {
++  if (!activePermit || activePermit.generation !== generation) return;
++  let releases: typeof pendingUsage;
++  if (raw === null) {
++    usageTerminalReached = true;
++    releases = pendingUsage;
++    pendingUsage = [];
++  } else {
++    const index = pendingUsage.findIndex((entry) => entry.raw === raw.trim());
++    if (index === -1) return;
++    releases = pendingUsage.splice(index, 1);
++  }
++  if (!releases.length) return;
++  // The SDK has synchronously applied all preceding text events before calling
++  // its parser for usage. Reconcile the projection in the same commit as the
++  // usage indicator and leave the next text delta eligible for pacing.
++  flushSync(() => {
++    usageBoundary += 1;
++    notifyPermitListeners();
++    releases.forEach(({ publish }) => publish());
++  });
++}
++
++export function getSmoothStreamingPermit(): SmoothStreamingPermit | null {
++  return activePermit;
++}
++
++export function subscribeSmoothStreamingPermit(notify: () => void): () => void {
++  permitListeners.add(notify);
++  return () => {
++    permitListeners.delete(notify);
++  };
++}
++
++export function reserveSmoothStreamingIntent(
++  agentId: string,
++  sessionId: string,
++  visit: object,
++  responseId: string | null,
++  signal?: AbortSignal,
++): SmoothStreamingIntent {
++  const intent = {
++    agentId,
++    sessionId,
++    visit,
++    responseId,
++    generation: ++generation,
++  };
++  if (signal) {
++    intentBySignal.set(signal, intentBySignal.has(signal) ? null : intent);
++  }
++  latestIntent = intent;
++  setPermit(null);
++  return intent;
++}
++
++export function claimSmoothStreamingPermit(
++  intent: SmoothStreamingIntent,
++  current: {
++    agentId: string;
++    sessionId: string | null | undefined;
++    visit: object;
++    isCurrent: boolean;
++    aborted: boolean;
++  },
++): SmoothStreamingPermit | null {
++  if (latestIntent !== intent || activePermit) return null;
++  if (
++    !intent.responseId ||
++    !current.isCurrent ||
++    current.aborted ||
++    intent.agentId !== current.agentId ||
++    intent.sessionId !== current.sessionId ||
++    intent.visit !== current.visit
++  ) {
++    cancelSmoothStreamingIntent(intent);
++    return null;
++  }
++  const permit: SmoothStreamingPermit = {
++    ...intent,
++    responseId: intent.responseId,
++  };
++  setPermit(permit);
++  return permit;
++}
++
++export function cancelSmoothStreamingIntent(
++  intent: SmoothStreamingIntent,
++): void {
++  if (latestIntent !== intent) return;
++  latestIntent = null;
++  setPermit(null);
++}
++
++export function cancelSmoothStreamingPermit(
++  permit: SmoothStreamingPermit,
++): void {
++  if (activePermit !== permit) return;
++  latestIntent = null;
++  setPermit(null);
++}
++
++/** Called by the exact departing view, not by a late session-id callback. */
++export function cancelSmoothStreamingVisit(visit: object): void {
++  if (latestIntent?.visit === visit) cancelSmoothStreamingIntent(latestIntent);
++}
++
++/** Reconnection may only invalidate an identified local response from its visit. */
++export function suspendSmoothStreamingResponse(
++  visit: object,
++  agentId: string,
++  sessionId: string | null | undefined,
++  responseId: string,
++): void {
++  if (
++    latestIntent?.visit === visit &&
++    latestIntent.agentId === agentId &&
++    latestIntent.sessionId === sessionId &&
++    latestIntent.responseId === responseId
++  )
++    cancelSmoothStreamingIntent(latestIntent);
++}
++
++/** A session-only reconnect cannot identify a response from the current UI.
++ * If the SDK supplies the original, still-live submission signal, only that
++ * exact reserved generation may suspend. A distinct signal is not evidence
++ * of ownership; leave optional presentation state alone in that case.
++ */
++export function suspendSmoothStreamingReconnect(
++  signal: AbortSignal | undefined,
++  visit: object,
++  agentId: string,
++  sessionId: string | null | undefined,
++): void {
++  if (!signal || signal.aborted) return;
++  const intent = intentBySignal.get(signal);
++  if (!intent?.responseId || intent !== latestIntent) return;
++  suspendSmoothStreamingResponse(visit, agentId, sessionId, intent.responseId);
++}
++
++export function matchesSmoothStreamingPermit(
++  permit: SmoothStreamingPermit | null,
++  agentId: string,
++  sessionId: string | null | undefined,
++  responseId: string,
++): permit is SmoothStreamingPermit {
++  return Boolean(
++    permit &&
++      permit.agentId === agentId &&
++      permit.sessionId === sessionId &&
++      permit.responseId === responseId,
++  );
++}
++
++/** No unknown/terminal response can retain a presentation permit. */
++export function isSmoothStreamingResponseRunning(response: unknown): boolean {
++  const data = object(response);
++  return Boolean(
++    data &&
++      !data.error &&
++      (data.status === "created" || data.status === "in_progress"),
++  );
++}
+diff --git a/console/src/pages/Chat/turnUsage.ts b/console/src/pages/Chat/turnUsage.ts
+index 251c5255b2dfde80f216aeb0d9165a5c099c03e6..7934c2f968d2b7159493c8cb879d3c358658dd14 100644
+--- a/console/src/pages/Chat/turnUsage.ts
++++ b/console/src/pages/Chat/turnUsage.ts
+@@ -1,3 +1,4 @@
++import { isSmoothUsageTerminal } from "./smoothStreamingText";
+ import ReactDOM from "react-dom";
+ import type {
+   IAgentScopeRuntimeWebUIRef,
+@@ -359,6 +360,11 @@ export function wrapChatResponseUsageStream(
+   chatRef: React.RefObject<IAgentScopeRuntimeWebUIRef | null>,
+   turn?: TurnUsageToken,
+   onSuccessfulCompletion?: () => void,
++  deferPublication?: (
++    raw: string | null,
++    publish: () => void,
++    atEof?: boolean,
++  ) => boolean,
+ ): Response {
+   if (!response.body) return response;
+ 
+@@ -366,13 +372,26 @@ export function wrapChatResponseUsageStream(
+   let buffer = "";
+   let pendingUsage: TurnUsageSnapshot | null = null;
+   let completedSuccessfully = false;
++  let terminalObserved = false;
++  let lastUsageRaw: string | null = null;
+   const previousUsage = useTurnUsageStore.getState().snapshot?.usage;
+   const displaySnapshot = (snap: TurnUsageSnapshot): TurnUsageSnapshot =>
+     !snap.usage && snap.context_usage && previousUsage
+       ? { ...snap, usage: previousUsage }
+       : snap;
+ 
+-  function publishLive(snap: TurnUsageSnapshot) {
++  function observeTerminal(raw: string) {
++    completedSuccessfully ||= isSuccessfulResponseTerminal(raw);
++    if (!deferPublication || terminalObserved || !raw.includes('"response"'))
++      return;
++    try {
++      terminalObserved = isSmoothUsageTerminal(JSON.parse(raw));
++    } catch {
++      // Existing malformed frame handling.
++    }
++  }
++
++  function publishLive(raw: string, snap: TurnUsageSnapshot) {
+     const usage = snap.usage;
+     if (
+       usage?.cache_observed !== undefined &&
+@@ -398,9 +417,13 @@ export function wrapChatResponseUsageStream(
+       };
+     }
+     pendingUsage = snap;
+-    const store = useTurnUsageStore.getState();
+-    if (turn) store.setSnapshotForTurn(displaySnapshot(snap), turn);
+-    else store.setSnapshot(displaySnapshot(snap));
++    lastUsageRaw = raw;
++    const publish = () => {
++      const store = useTurnUsageStore.getState();
++      if (turn) store.setSnapshotForTurn(displaySnapshot(snap), turn);
++      else store.setSnapshot(displaySnapshot(snap));
++    };
++    if (!deferPublication?.(raw, publish)) publish();
+   }
+ 
+   const transformed = response.body.pipeThrough(
+@@ -411,35 +434,55 @@ export function wrapChatResponseUsageStream(
+         const parsed = parseSseDataLines(buffer);
+         buffer = parsed.rest;
+         for (const raw of parsed.events) {
+-          completedSuccessfully ||= isSuccessfulResponseTerminal(raw);
++          observeTerminal(raw);
+           const snap = snapshotFromSsePayload(raw);
+-          if (snap) publishLive(snap);
++          if (snap) publishLive(raw, snap);
+         }
+       },
+       flush() {
+         buffer += decoder.decode();
+         const parsed = parseSseDataLines(`${buffer}\n\n`);
++        let finalUsageFrame = false;
+         for (const raw of parsed.events) {
+-          completedSuccessfully ||= isSuccessfulResponseTerminal(raw);
++          observeTerminal(raw);
+           const snap = snapshotFromSsePayload(raw);
+-          if (snap) pendingUsage = snap;
++          if (snap) {
++            pendingUsage = snap;
++            lastUsageRaw = raw;
++            finalUsageFrame = true;
++          }
+         }
+         if (pendingUsage) {
+-          let accepted = true;
+-          if (turn) {
+-            accepted = useTurnUsageStore
+-              .getState()
+-              .setSnapshotForTurn(displaySnapshot(pendingUsage), turn);
+-          } else {
+-            useTurnUsageStore
+-              .getState()
+-              .setSnapshot(displaySnapshot(pendingUsage));
+-          }
+-          if (accepted) {
+-            schedulePatchLastResponseCardUsage(chatRef, pendingUsage, turn);
+-          }
++          const snapshot = pendingUsage;
++          const publish = () => {
++            let accepted = true;
++            if (turn) {
++              accepted = useTurnUsageStore
++                .getState()
++                .setSnapshotForTurn(displaySnapshot(snapshot), turn);
++            } else {
++              useTurnUsageStore
++                .getState()
++                .setSnapshot(displaySnapshot(snapshot));
++            }
++            if (accepted) {
++              schedulePatchLastResponseCardUsage(chatRef, snapshot, turn);
++            }
++            if (completedSuccessfully) onSuccessfulCompletion?.();
++          };
++          // EOF can be prefetched before an unread usage or terminal frame.
++          // Preserve the last frame boundary even for an unsuccessful EOF.
++          if (
++            !deferPublication?.(
++              terminalObserved ? null : lastUsageRaw,
++              publish,
++              !finalUsageFrame,
++            )
++          )
++            publish();
++        } else if (completedSuccessfully) {
++          onSuccessfulCompletion?.();
+         }
+-        if (completedSuccessfully) onSuccessfulCompletion?.();
+       },
+     }),
+   );
+diff --git a/console/src/pages/Chat/useSmoothStreamingText.ts b/console/src/pages/Chat/useSmoothStreamingText.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..21c5b30cf6a1863ce3d5061d4fbedb9985225cb0
+--- /dev/null
++++ b/console/src/pages/Chat/useSmoothStreamingText.ts
+@@ -0,0 +1,38 @@
++import { useEffect, useState } from "react";
++import type { SmoothStreamingPreference } from "../../utils/chatDisplayPreference";
++import {
++  advanceSmoothStreaming,
++  initialSmoothStreamingState,
++  SMOOTH_STREAMING_INTERVAL_MS,
++  smoothTextProjection,
++  syncSmoothStreaming,
++  type SmoothTextTail,
++} from "./smoothStreamingText";
++
++export function useSmoothStreamingText(
++  tail: SmoothTextTail | null,
++  mode: SmoothStreamingPreference,
++  scope: string,
++): SmoothTextTail | null {
++  const [state, setState] = useState(() =>
++    initialSmoothStreamingState(tail, mode, scope),
++  );
++  const next = syncSmoothStreaming(state, tail, mode, performance.now(), scope);
++  // Reconcile before committing a render: structural/terminal changes flush
++  // the old text in the very render that displays the next item.
++  if (next !== state) setState(next);
++  const pending = next.pendingSince !== null;
++  useEffect(() => {
++    if (!pending || mode === "off") return;
++    const timer = setInterval(() => {
++      setState((current) =>
++        current.scope === scope
++          ? advanceSmoothStreaming(current, mode, performance.now())
++          : current,
++      );
++    }, SMOOTH_STREAMING_INTERVAL_MS);
++    return () => clearInterval(timer);
++  }, [pending, mode, scope]);
++
++  return smoothTextProjection(next);
++}
+diff --git a/console/src/pages/SettingsCenter/GeneralSettings.language.test.tsx b/console/src/pages/SettingsCenter/GeneralSettings.language.test.tsx
+index acaaa4bb1b47cfa6dfa93a3f346eb5884e99bd3b..192ff7c4fd362243e701823b3eefd908494970bd 100644
+--- a/console/src/pages/SettingsCenter/GeneralSettings.language.test.tsx
++++ b/console/src/pages/SettingsCenter/GeneralSettings.language.test.tsx
+@@ -1,5 +1,5 @@
+-import { screen, fireEvent, waitFor } from "@testing-library/react";
+-import { beforeEach, describe, expect, it, vi } from "vitest";
++import { screen, fireEvent, waitFor, within } from "@testing-library/react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ 
+ import { renderWithProviders } from "@/test/common_setup";
+ 
+@@ -28,19 +28,49 @@ vi.mock("react-i18next", () => ({
+ }));
+ 
+ import GeneralSettings from "./GeneralSettings";
++import { getSmoothStreamingPreference } from "@/utils/chatDisplayPreference";
+ 
+ describe("GeneralSettings language persistence", () => {
+   beforeEach(() => {
+     vi.clearAllMocks();
+     localStorage.removeItem("language");
++    localStorage.removeItem("qwenpaw_smooth_streaming");
++  });
++
++  afterEach(() => {
++    localStorage.removeItem("qwenpaw_smooth_streaming");
+   });
+ 
+   it("uses vertical segmented controls on mobile widths", () => {
++    expect(getSmoothStreamingPreference()).toBe("off");
+     const { container } = renderWithProviders(<GeneralSettings />);
+ 
+-    expect(container.querySelectorAll(".ant-segmented-vertical")).toHaveLength(
+-      3,
++    const verticalControls = container.querySelectorAll(
++      ".ant-segmented-vertical",
+     );
++    expect(verticalControls).toHaveLength(4);
++    const smooth = screen.getByRole("radiogroup", {
++      name: "settingsCenter.smoothStreaming",
++    });
++    expect(smooth).toHaveClass("ant-segmented-vertical");
++    const off = within(smooth).getByRole("radio", {
++      name: "settingsCenter.smoothStreamingOff",
++    });
++    // rc-util uses one radio name ("test-id") in test mode, so assert the
++    // controlled selection rather than the native shared radio-group state.
++    expect(off).toHaveAttribute("checked");
++    const selected = smooth.querySelectorAll(".ant-segmented-item-selected");
++    expect(selected).toHaveLength(1);
++    expect(selected[0]).toBe(off.closest("label"));
++    for (const name of [
++      "settingsCenter.contentWidthStandard",
++      "settingsCenter.displayExpanded",
++      "settingsCenter.toolDisplayCurrent",
++    ]) {
++      expect(
++        screen.getByRole("radio", { name }).closest(".ant-segmented-vertical"),
++      ).toBeInTheDocument();
++    }
+   });
+ 
+   it("names the language selector from its visible heading", () => {
+diff --git a/console/src/pages/SettingsCenter/GeneralSettings.tsx b/console/src/pages/SettingsCenter/GeneralSettings.tsx
+index 126142b43f0c90432571f088df00cb32be986cad..cd54231d8ac4814e3aecfadbafed3aa0cbed3d65 100644
+--- a/console/src/pages/SettingsCenter/GeneralSettings.tsx
++++ b/console/src/pages/SettingsCenter/GeneralSettings.tsx
+@@ -55,11 +55,14 @@ import {
+ import {
+   getAssistantMessageDisplayPreference,
+   getShowThinkingPreference,
++  getSmoothStreamingPreference,
+   getToolDisplayPreference,
+   setAssistantMessageDisplayPreference,
+   setShowThinkingPreference,
++  setSmoothStreamingPreference,
+   setToolDisplayPreference,
+   type AssistantMessageDisplayPreference,
++  type SmoothStreamingPreference,
+   type ToolDisplayPreference,
+ } from "@/utils/chatDisplayPreference";
+ import {
+@@ -156,6 +159,9 @@ export default function GeneralSettings() {
+     getAssistantMessageDisplayPreference,
+   );
+   const [showThinking, setShowThinking] = useState(getShowThinkingPreference);
++  const [smoothStreaming, setSmoothStreaming] = useState(
++    getSmoothStreamingPreference,
++  );
+   const uiFontSize = useSyncExternalStore(subscribeUiFontSize, getUiFontSize);
+   const rawLanguage = i18n.resolvedLanguage || i18n.language || "en";
+   const currentLanguage = LANGUAGES.some(
+@@ -262,6 +268,11 @@ export default function GeneralSettings() {
+     setShowThinking(show);
+   };
+ 
++  const changeSmoothStreaming = (mode: SmoothStreamingPreference) => {
++    setSmoothStreamingPreference(mode);
++    setSmoothStreaming(mode);
++  };
++
+   const changeUiFontSize = (value: number | null) => {
+     if (value === null) return;
+     setUiFontSize(value);
+@@ -672,6 +683,40 @@ export default function GeneralSettings() {
+                   onChange={changeAssistantDisplayMode}
+                 />
+               </div>
++              <div className={styles.settingRow} data-setting-block>
++                <span className={styles.settingIcon}>
++                  <MessageSquareText size={18} />
++                </span>
++                <span className={styles.settingCopy}>
++                  <strong>{t("settingsCenter.smoothStreaming")}</strong>
++                  <small>{t("settingsCenter.smoothStreamingHint")}</small>
++                </span>
++                <Segmented<SmoothStreamingPreference>
++                  className={styles.segmentedControl}
++                  vertical={mobile}
++                  aria-label={t("settingsCenter.smoothStreaming")}
++                  value={smoothStreaming}
++                  options={[
++                    {
++                      value: "off",
++                      label: t("settingsCenter.smoothStreamingOff"),
++                    },
++                    {
++                      value: "slow",
++                      label: t("settingsCenter.smoothStreamingSlow"),
++                    },
++                    {
++                      value: "medium",
++                      label: t("settingsCenter.smoothStreamingMedium"),
++                    },
++                    {
++                      value: "fast",
++                      label: t("settingsCenter.smoothStreamingFast"),
++                    },
++                  ]}
++                  onChange={changeSmoothStreaming}
++                />
++              </div>
+               <div className={styles.settingRow} data-setting-block>
+                 <span className={styles.settingIcon}>
+                   <BrainCircuit size={18} />
+diff --git a/console/src/utils/chatDisplayPreference.ts b/console/src/utils/chatDisplayPreference.ts
+index f045475b21140fdb0577d827d23d18f784ac3ed2..3c5c924aa19024ce2a0ae43b205a07a4683f5dad 100644
+--- a/console/src/utils/chatDisplayPreference.ts
++++ b/console/src/utils/chatDisplayPreference.ts
+@@ -3,6 +3,7 @@ const LEGACY_TOOL_EXPANDED_STORAGE_KEY = "qwenpaw_tool_calls_default_expanded";
+ const ASSISTANT_DISPLAY_MODE_STORAGE_KEY =
+   "qwenpaw_assistant_message_display_mode";
+ const SHOW_THINKING_STORAGE_KEY = "qwenpaw_show_thinking";
++const SMOOTH_STREAMING_STORAGE_KEY = "qwenpaw_smooth_streaming";
+ const CHAT_DISPLAY_PREFERENCE_CHANGE_EVENT =
+   "qwenpaw:chat-display-preference-change";
+ 
+@@ -12,6 +13,7 @@ export type AssistantMessageDisplayPreference =
+   | "result-collapsed";
+ 
+ export type ToolDisplayPreference = "current" | "raw-input-output";
++export type SmoothStreamingPreference = "off" | "slow" | "medium" | "fast";
+ 
+ export function subscribeChatDisplayPreference(
+   onStoreChange: () => void,
+@@ -104,3 +106,29 @@ export function setAssistantMessageDisplayPreference(
+   }
+   notifyChatDisplayPreferenceChange();
+ }
++
++export function getSmoothStreamingPreference(): SmoothStreamingPreference {
++  try {
++    const stored = localStorage.getItem(SMOOTH_STREAMING_STORAGE_KEY);
++    if (stored === "slow" || stored === "medium" || stored === "fast")
++      return stored;
++  } catch {
++    // storage unavailable
++  }
++  return "off";
++}
++
++export function setSmoothStreamingPreference(
++  mode: SmoothStreamingPreference,
++): void {
++  try {
++    if (mode === "off") {
++      localStorage.removeItem(SMOOTH_STREAMING_STORAGE_KEY);
++    } else {
++      localStorage.setItem(SMOOTH_STREAMING_STORAGE_KEY, mode);
++    }
++  } catch {
++    // storage unavailable
++  }
++  notifyChatDisplayPreferenceChange();
++}
+diff --git a/website/public/docs/console.en.md b/website/public/docs/console.en.md
+index 55c13add7826f95319902cb6f037cb4dd87b36f6..80dcf707a4788724450fed45c2b8f45fe9408a38 100644
+--- a/website/public/docs/console.en.md
++++ b/website/public/docs/console.en.md
+@@ -140,6 +140,13 @@ configured fallback model when one is used.
+ Type in the input box at the bottom, then press **Enter** or click the send
+ button (↑). QwenPaw replies in real time.
+ 
++**Smooth streaming text (optional):** In Settings → General → Message display,
++choose Slow, Medium, or Fast to gradually reveal live reply and visible reasoning
++text. Off is the default. If a reply starts with Off, enabling applies to the next reply;
++disabling takes effect immediately. Long bursts catch up automatically; tool/approval
++cards and completion are not delayed. This is a Console-only visual preference
++and does not change the model, stored messages, or network stream.
++
+ **Quote a response:**
+ Select text in an assistant reply (including code), then click **Quote to follow-up**.
+ On touch screens, long-press to select text; keyboard users can press
+diff --git a/website/public/docs/console.zh.md b/website/public/docs/console.zh.md
+index 8fd04b67c7c8ec1796d18ea52804352ed6d5dadd..ad1d1a10b6b5bbaf0182960a735847194de350be 100644
+--- a/website/public/docs/console.zh.md
++++ b/website/public/docs/console.zh.md
+@@ -120,6 +120,12 @@ example.com {
+ **发送消息：**
+ 在底部输入框中输入内容，按 **Enter** 或点击发送按钮（↑），QwenPaw 会实时回复。
+ 
++**平滑流式文本（可选）：** 在“设置 → 通用 → 消息展示”中选择慢速、中速或快速，
++逐步显示正在生成的回复和可见思考文本。默认关闭。若回复开始时为关闭状态，开启后对下一条回复生效；
++关闭则立即生效。较长的文本会自动加速追赶；
++工具、审批卡片及完成状态不会被延迟。这仅是当前控制台的显示偏好，不改变模型、
++已保存的消息或网络流。
++
+ **引用回复：**
+ 选中助手回复中的文字（包括代码），点击 **引用并追问**。触屏上可长按选中文字；
+ 使用键盘选中后可按 **Alt+Shift+Q**，按 **Escape** 关闭引用按钮。
