@@ -39,7 +39,7 @@ jobs:
           export LOCK=bb602f91d8b2c441d54f2c13eb5935133ce2f12c
           test "$(node --version)" = v22.23.4
           test "$(pnpm --version)" = 9.15.9
-          test "$(git rev-parse HEAD^)" = 71f9a2d96a305bb9d874249417ebb91326df574c
+          test "$(git rev-parse HEAD^)" = a9b294939b700a37697bf80cebd2d86bbd539590
           git diff --name-only HEAD^ HEAD | diff - <(printf '%s\n' .github/workflows/docs-qa.yml)
           git init -q "$QA_UPSTREAM"
           git -C "$QA_UPSTREAM" remote add origin https://github.com/agentscope-ai/QwenPaw.git
@@ -58,8 +58,20 @@ jobs:
           "$CD" --version
           "$CHROME" --version
           test "$("$CD" --version | awk '{print $2}' | cut -d. -f1-3)" = "$("$CHROME" --version | awk '{print $NF}' | cut -d. -f1-3)"
-          fc-list :lang=zh > "$QA_TMP/fonts.txt"
-          test -s "$QA_TMP/fonts.txt"
+          echo QA_ENV_BROWSER_MATCH
+          if ! fc-list :lang=zh > "$QA_TMP/fonts.txt"; then
+            echo 'QA_ENV_HOLD fontconfig query failed' >&2
+            exit 1
+          fi
+          if [ ! -s "$QA_TMP/fonts.txt" ]; then
+            echo QA_ENV_CJK_MISSING
+            sudo -n apt-get update
+            sudo -n apt-get install -y --no-install-recommends 'fonts-noto-cjk=1:20230817+repack1-3'
+            fc-cache -f
+            fc-list :lang=zh > "$QA_TMP/fonts.txt"
+          fi
+          test -s "$QA_TMP/fonts.txt" || { echo 'QA_ENV_HOLD CJK fonts unavailable' >&2; exit 1; }
+          printf 'QA_ENV_CJK_READY %s matching font entries\n' "$(wc -l < "$QA_TMP/fonts.txt")"
           cat > "$QA_TMP/qa.py" <<'PY'
           import base64, difflib, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.request
           root=pathlib.Path(os.environ["QA_UPSTREAM"])
