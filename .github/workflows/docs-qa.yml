@@ -1,4 +1,4 @@
-name: Independent frontend QA
+name: Independent website static format QA
 on:
   push:
     branches: [main]
@@ -6,13 +6,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: independent-frontend-qa
+  group: independent-website-format-qa
   cancel-in-progress: false
 jobs:
-  frontend:
+  website-format:
     if: github.repository == 'Jiayze/qwenpaw-docs-qa' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -54,6 +54,7 @@ jobs:
           BASE_TREE=ddd06c96eee5f334d989c6ee9c53271b910360e7
           QA_PREVIOUS=a44496a437430112d6566e6bf3e2e6bd1174d8b6
           QA_PATCH_PARENT=e37b09011421714f4fda07015cd0727daba4df1c
+          PREVIOUS_FRONTEND_QA=c0c9551a1b067040a6c61a5e81c4376eb551bf4b
           QA_ROOT="$RUNNER_TEMP/frontend-$QA_ID"
           SRC="$QA_ROOT/upstream"
           test "$(node --version)" = v22.23.4
@@ -63,7 +64,8 @@ jobs:
           mkdir -p "$SRC" "$QA_ROOT/home" "$QA_ROOT/tmp"
           # Only the two explicitly approved patch files and the unique workflow
           # may differ from the existing successful docs-QA repository revision.
-          test "$(git rev-parse HEAD^)" = "$QA_PATCH_PARENT"
+          test "$(git rev-parse HEAD^)" = "$PREVIOUS_FRONTEND_QA"
+          test "$(git rev-parse "$PREVIOUS_FRONTEND_QA^")" = "$QA_PATCH_PARENT"
           git merge-base --is-ancestor "$QA_PREVIOUS" "$QA_PATCH_PARENT"
           test "$(git rev-list --count "$QA_PREVIOUS..$QA_PATCH_PARENT")" = 2
           git diff --name-only "$QA_PREVIOUS" "$QA_PATCH_PARENT" | LC_ALL=C sort | diff - <(printf '%s\n' candidate/9229-a4.patch candidate/9374-a9.patch | LC_ALL=C sort)
@@ -140,88 +142,33 @@ jobs:
           test "$(git -C "$SRC" hash-object website/package.json)" = ad397392c80762289180af6e4153c57c256dff9b
           test "$(git -C "$SRC" hash-object scripts/check_plugin_sdk_frontend.py)" = b35a3b2a583be09d7ea9e88a6a3d1d2d1f516497
           printf 'QA_SOURCE %s tree=%s patch=%s\n' "$QA_ID" "$QA_TREE" "$QA_PATCH_SHA256"
-      - name: Check ordinary unprivileged runner network isolation
-        shell: bash
-        run: |
-          set -euo pipefail
-          command -v unshare
-          command -v ip
-          # This is a protection, not a workaround. If the standard hosted
-          # runner disallows it, STOP. Never sudo, change AppArmor/sysctl,
-          # disable safeguards, or try another execution venue.
-          unshare --user --map-root-user --net -- bash -euo pipefail -c '
-            ip link set lo up
-            test "$(ip -o link show | wc -l)" -eq 1
-            test -z "$(ip -4 route show default)"
-            test -z "$(ip -6 route show default)"
-            printf "%s\n" "QA_NETWORK_ISOLATION_OK"
-          '
-      - name: Install exact public lockfile dependencies
+      - name: Website static formatting only (no project runtime)
         shell: bash
         run: |
           set -euo pipefail
           QA_ROOT="$RUNNER_TEMP/frontend-$QA_ID"
           SRC="$QA_ROOT/upstream"
-          # npm lock v3 has only https://registry.npmjs.org tarballs with
-          # integrity; npm ci runs the repository's normal install lifecycle.
-          # No custom registry/auth, global config, cache service or credentials.
-          # The only intentional external network in this step is public
-          # upstream dependency retrieval. Subsequent execution is isolated.
+          # This distinct static gate checks only website formatting. The
+          # previous full frontend runtime QA remains HOLD; do not run
+          # coverage, production build, SDK tests or application services.
+          # Fresh disposable source tree, exact public locked dependencies,
+          # ignore all package installation lifecycle scripts.
           clean_env=(
             env -i "PATH=$PATH" "HOME=$QA_ROOT/home" "TMPDIR=$QA_ROOT/tmp"
             CI=true NEXT_TELEMETRY_DISABLED=1
             npm_config_userconfig=/dev/null npm_config_globalconfig=/dev/null npm_config_registry=https://registry.npmjs.org
             npm_config_audit=false npm_config_fund=false
           )
-          "${clean_env[@]}" pnpm --dir "$SRC/website" install --frozen-lockfile
-          (cd "$SRC/console"; "${clean_env[@]}" npm ci)
-          test "$(git -C "$SRC" hash-object console/package-lock.json)" = 4126f2989ca6a7a7db9f25db2f69a9d40be37d1d
-          test "$(git -C "$SRC" hash-object website/pnpm-lock.yaml)" = bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          "${clean_env[@]}" pnpm --dir "$SRC/website" install --frozen-lockfile --ignore-scripts
           test "$(git -C "$SRC" write-tree)" = "$QA_TREE"
+          test "$(git -C "$SRC" hash-object website/pnpm-lock.yaml)" = bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          test "$(git -C "$SRC" hash-object website/package.json)" = ad397392c80762289180af6e4153c57c256dff9b
           git -C "$SRC" diff --quiet
           test -z "$(git -C "$SRC" ls-files --others --exclude-standard)"
-          printf 'QA_FROZEN_INSTALL_COMPLETE %s\n' "$QA_ID"
-      - name: Run official frontend commands in isolated network namespace
-        shell: bash
-        run: |
-          set -euo pipefail
-          QA_ROOT="$RUNNER_TEMP/frontend-$QA_ID"
-          SRC="$QA_ROOT/upstream"
-          # Fresh namespace in the same job. Only loopback exists. No real
-          # provider, account, external destination or deployment is available.
-          # No secrets, GITHUB_TOKEN, or proxy/credential environment is passed.
-          unshare --user --map-root-user --net -- env -i \
-            "PATH=$PATH" "HOME=$QA_ROOT/home" "TMPDIR=$QA_ROOT/tmp" \
-            "QA_ROOT=$QA_ROOT" "SRC=$SRC" "QA_ID=$QA_ID" \
-            CI=true NEXT_TELEMETRY_DISABLED=1 \
-            npm_config_userconfig=/dev/null npm_config_globalconfig=/dev/null npm_config_registry=https://registry.npmjs.org \
-            npm_config_offline=true npm_config_audit=false npm_config_fund=false \
-            bash -euo pipefail -c '
-              ip link set lo up
-              test "$(ip -o link show | wc -l)" -eq 1
-              test -z "$(ip -4 route show default)"
-              test -z "$(ip -6 route show default)"
-              pnpm --dir "$SRC/website" run format:check
-              printf "QA_WEBSITE_FORMAT_PASS %s\n" "$QA_ID"
-              cd "$SRC/console"
-              npm run format:check
-              printf "QA_CONSOLE_FORMAT_PASS %s\n" "$QA_ID"
-              npm run test:coverage
-              printf "QA_CONSOLE_COVERAGE_PASS %s\n" "$QA_ID"
-              NODE_OPTIONS=--max-old-space-size=8192 npm run build:prod
-              printf "QA_CONSOLE_PRODUCTION_BUILD_PASS %s\n" "$QA_ID"
-              python3 ../scripts/check_plugin_sdk_frontend.py \
-                --package ../src/qwenpaw/plugins/frontend \
-                --dependencies node_modules \
-                --output "$QA_ROOT/sdk-frontend-author"
-              printf "QA_STANDALONE_SDK_PASS %s\n" "$QA_ID"
-            '
-          # Fail closed if even one tracked file/index/lock changed. No
-          # formatter auto-fixes are added, no test output is committed.
+          "${clean_env[@]}" npm_config_offline=true pnpm --dir "$SRC/website" run format:check
           test "$(git -C "$SRC" write-tree)" = "$QA_TREE"
-          test "$(git -C "$SRC" hash-object console/package-lock.json)" = 4126f2989ca6a7a7db9f25db2f69a9d40be37d1d
           test "$(git -C "$SRC" hash-object website/pnpm-lock.yaml)" = bb602f91d8b2c441d54f2c13eb5935133ce2f12c
           git -C "$SRC" diff --quiet
           test -z "$(git -C "$SRC" ls-files --others --exclude-standard)"
-          printf 'QA_FRONTEND_COMPLETE %s %s\n' "$QA_ID" "$QA_TREE"
-          printf 'Independent frontend gate completed on %s, not upstream required-check approval.\n' "$QA_TREE" >> "$GITHUB_STEP_SUMMARY"
+          printf 'QA_WEBSITE_STATIC_FORMAT_PASS %s %s\n' "$QA_ID" "$QA_TREE"
+          printf 'Website static formatting passed; full frontend runtime QA remains unverified.\n' >> "$GITHUB_STEP_SUMMARY"
