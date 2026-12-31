@@ -1,0 +1,3 @@
+Documentation QA only; not a distribution or deployment of QwenPaw.
+
+The four Markdown files are modified copies of QwenPaw documentation from agentscope-ai/QwenPaw at f1489f0daef7396e40e1fb9b1ca8a9f9ce4266a8, used to verify the documentation changes for #9229 and #9374. Original copyright 2025 The QwenPaw Authors. Distributed under the Apache License, Version 2.0; see LICENSE.
