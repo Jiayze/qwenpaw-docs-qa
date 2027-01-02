@@ -1,0 +1,406 @@
+name: QwenPaw 9230 R2 bilingual CLI docs QA
+on: create
+permissions:
+  contents: read
+concurrency:
+  group: docs-qa-9230-r2
+  cancel-in-progress: false
+jobs:
+  docs:
+    if: github.repository == 'Jiayze/qwenpaw-docs-qa' && github.ref == 'refs/heads/qa/9230-r2-cli-docs-20270102' && github.event.repository.private == false && github.event.ref_type == 'branch' && github.event.ref == 'qa/9230-r2-cli-docs-20270102'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 9.15.9
+          run_install: false
+      - name: Build and inspect only the two approved CLI documentation pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_DIR="$GITHUB_WORKSPACE"
+          export QA_TMP="$(mktemp -d)"
+          export QA_UPSTREAM="$QA_TMP/upstream"
+          export BASE=f1489f0daef7396e40e1fb9b1ca8a9f9ce4266a8
+          export LOCK=bb602f91d8b2c441d54f2c13eb5935133ce2f12c
+          test "$(node --version)" = v22.23.4
+          test "$(pnpm --version)" = 9.15.9
+          test "$(git rev-parse HEAD^)" = 11d7d26e5d2fe0d8b8efa56a6efc0405d9346806
+          git diff --name-status HEAD^ HEAD | diff - <(printf 'A\t%s\n' .github/workflows/9230-r2-cli-docs.yml candidate/9230/cli.en.md candidate/9230/cli.zh.md)
+          git init -q "$QA_UPSTREAM"
+          git -C "$QA_UPSTREAM" remote add origin https://github.com/agentscope-ai/QwenPaw.git
+          GIT_TERMINAL_PROMPT=0 git -C "$QA_UPSTREAM" -c credential.helper= fetch --depth=1 --no-tags origin "$BASE"
+          git -C "$QA_UPSTREAM" checkout --detach FETCH_HEAD
+          test "$(git -C "$QA_UPSTREAM" rev-parse HEAD)" = "$BASE"
+          test "$(git -C "$QA_UPSTREAM" rev-parse HEAD^{tree})" = ddd06c96eee5f334d989c6ee9c53271b910360e7
+          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
+          test "$(cat "$QA_UPSTREAM/.nvmrc")" = 22.23.4
+          test "$(git -C "$QA_UPSTREAM" status --porcelain)" = ""
+          export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_ANON_KEY='' VITE_SUPABASE_URL='' VITE_SUPABASE_ANON_KEY='' NEXT_PUBLIC_BASE_PATH='' VITE_BASE_PATH=''
+          export CD="$(command -v chromedriver || true)"
+          if [ -z "$CD" ]; then CD="$CHROMEWEBDRIVER/chromedriver"; fi
+          test -x "$CD"
+          export CHROME="$(command -v google-chrome)"
+          "$CD" --version
+          "$CHROME" --version
+          test "$("$CD" --version | awk '{print $2}' | cut -d. -f1-3)" = "$("$CHROME" --version | awk '{print $NF}' | cut -d. -f1-3)"
+          echo QA_ENV_BROWSER_MATCH
+          if ! fc-list :lang=zh > "$QA_TMP/fonts.txt"; then
+            echo 'QA_ENV_HOLD fontconfig query failed' >&2
+            exit 1
+          fi
+          if [ ! -s "$QA_TMP/fonts.txt" ]; then
+            echo QA_ENV_CJK_MISSING
+            # Unprivileged, isolated font fallback from Ubuntu Noble's
+            # official package; do not install the package or run its scripts.
+            export XDG_DATA_HOME="$QA_TMP/xdg-data" XDG_CACHE_HOME="$QA_TMP/xdg-cache" XDG_CONFIG_HOME="$QA_TMP/xdg-config"
+            mkdir -p "$XDG_DATA_HOME/fonts" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME/fontconfig"
+            printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">' '<fontconfig><dir prefix="xdg">fonts</dir></fontconfig>' > "$XDG_CONFIG_HOME/fontconfig/fonts.conf"
+            fontdeb="$QA_TMP/fonts-noto-cjk.deb"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 61229778 --output "$fontdeb" 'https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-noto-cjk/fonts-noto-cjk_20230817+repack1-3_all.deb'
+            test "$(wc -c < "$fontdeb")" -eq 61229778
+            printf '%s  %s\n' 7d64b985f6fe128c99eae5610d5c047338e572bdcfb2bb09736be01b824a7f6c "$fontdeb" | sha256sum -c -
+            dpkg-deb -x "$fontdeb" "$QA_TMP/font-package"
+            for font in NotoSansCJK-Bold.ttc NotoSansCJK-Regular.ttc NotoSerifCJK-Bold.ttc NotoSerifCJK-Regular.ttc; do
+              srcfont="$QA_TMP/font-package/usr/share/fonts/opentype/noto/$font"
+              test -f "$srcfont" && test ! -L "$srcfont"
+              cp "$srcfont" "$XDG_DATA_HOME/fonts/$font"
+            done
+            fc-cache -f "$XDG_DATA_HOME/fonts"
+            fc-list :lang=zh --format '%{file}\n' > "$QA_TMP/fonts.txt"
+            fc-list :lang=zh-cn --format '%{file}\n' > "$QA_TMP/fonts-zh-cn.txt"
+            grep -Fq "$XDG_DATA_HOME/fonts/" "$QA_TMP/fonts-zh-cn.txt" || { echo 'QA_ENV_HOLD isolated CJK fonts not recognized' >&2; exit 1; }
+          fi
+          test -s "$QA_TMP/fonts.txt" || { echo 'QA_ENV_HOLD CJK fonts unavailable' >&2; exit 1; }
+          printf 'QA_ENV_CJK_READY %s matching font entries\n' "$(wc -l < "$QA_TMP/fonts.txt")"
+          cat > "$QA_TMP/qa.py" <<'PY'
+          import base64, difflib, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
+          root=pathlib.Path(os.environ["QA_UPSTREAM"])
+          qa=pathlib.Path(os.environ["QA_DIR"])
+          tmp=pathlib.Path(os.environ["QA_TMP"])
+          files={
+            "cli.en.md":("3260921d0f54b4b04c5eea591f875713c9abaa2c","11770d89014a5602e5f716015205863f8f538ec5"),
+            "cli.zh.md":("84b953ec8951e7c4abeb9f50f05d91afcd021cf1","9882316b98e877a1818b12d844a127815fb9fc30"),
+          }
+          exact={
+            "cli.en.md":(39817,"92939990a927d6eff87f23501bb5649db88c7073da58b95140a633884dbc15ea"),
+            "cli.zh.md":(38379,"b0c9f92190345de806d1a09d342a3bc26d125d27d2dece77db0e633f679eddd4"),
+          }
+          expected={
+            "cli.en.md":["When running standalone, use --port 0 to let the OS choose a free port. The startup log and last_api.port in config.json show the assigned port. Relay and channel ingress use that same port."],
+            "cli.zh.md":["独立运行时，可使用 --port 0 让系统分配空闲端口。启动日志和 config.json 中的 last_api.port 会显示实际端口，Relay 和频道入口也使用该端口。"],
+          }
+          def norm(s):
+              # Browser text spacing varies for line wraps; compare words/characters
+              # independent of whitespace while preserving all other characters.
+              return re.sub(r"\s+","",s)
+          def blob(b):
+              return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+          def digest(b): return hashlib.sha256(b).hexdigest()
+          def require(cond,msg):
+              if not cond: raise AssertionError(msg)
+          def sub(seq,whole):
+              it=iter(whole)
+              return all(any(x==y for y in it) for x in seq)
+          def sourcecheck():
+              for name,(old,new) in files.items():
+                  a=(root/"website/public/docs"/name).read_bytes()
+                  b=(qa/"candidate"/"9230"/name).read_bytes()
+                  require(blob(a)==old and blob(b)==new,"source blob mismatch "+name)
+                  require((len(b),digest(b))==exact[name],"candidate byte/hash mismatch "+name)
+                  aa=a.decode("utf-8").splitlines(keepends=True)
+                  bb=b.decode("utf-8").splitlines(keepends=True)
+                  require(sub(aa,bb),"source is not insertion-only "+name)
+                  require(b"\r" not in b,"candidate is not LF "+name)
+                  require(len(bb)-len(aa)==2,"unexpected added line count "+name)
+                  print("QA_SOURCE",name,old,new,len(bb)-len(aa),flush=True)
+          if sys.argv[1]=="source":
+              sourcecheck()
+              sys.exit(0)
+          revision=sys.argv[1]
+          require(revision in ("baseline","candidate"),"unknown revision")
+          static=root/"website/out"
+          port=38080
+          driverport=39515
+          origin=f"http://127.0.0.1:{port}"
+          webdriver=f"http://127.0.0.1:{driverport}"
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def request(url,method="GET",data=None):
+              payload=None if data is None else json.dumps(data).encode()
+              req=urllib.request.Request(url,data=payload,method=method,headers={"Content-Type":"application/json"})
+              with opener.open(req,timeout=25) as r: return r.read()
+          def wd(method,path,data=None):
+              try:
+                  response=json.loads(request(webdriver+path,method,data))
+              except urllib.error.HTTPError as exc:
+                  try:
+                      error=json.loads(exc.read(65536)).get("value",{})
+                      print("QA_WEBDRIVER_HTTP_ERROR",exc.code,str(error.get("error",""))[:80],str(error.get("message","")).split("\n")[0][:300],flush=True)
+                  except (ValueError,AttributeError):
+                      print("QA_WEBDRIVER_HTTP_ERROR",exc.code,"non-JSON response",flush=True)
+                  raise
+              value=response["value"]
+              if isinstance(value,dict) and "error" in value:
+                  raise RuntimeError(str(value.get("error",""))[:80]+": "+str(value.get("message","")).split("\n")[0][:300])
+              return value
+          def wait(fn,label,seconds=75):
+              deadline=time.monotonic()+seconds
+              last=None
+              while time.monotonic()<deadline:
+                  try:
+                      last=fn()
+                      if last: return last
+                  except Exception as e: last=repr(e)
+                  time.sleep(.25)
+              raise RuntimeError("timeout "+label+" last="+str(last)[:400])
+          def check_served(name):
+              md=request(origin+"/docs/"+name)
+              wanted=files[name][revision=="candidate"]
+              require(blob(md)==wanted,"served markdown hash mismatch "+name)
+              print("QA_SERVED_MD",revision,name,wanted,flush=True)
+          def snapshot(call):
+              return call("""
+                const a=document.querySelector('article.docs-content');
+                const c=document.querySelector('.docs-content-scroll');
+                if(!a||!c) return null;
+                const tx=e=>(e.innerText||e.textContent||'').trim();
+                const nodes=Array.from(a.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,table,pre,blockquote,hr'));
+                const links=Array.from(a.querySelectorAll('a[href]')).map(e=>[e.getAttribute('href'),tx(e)]);
+                const images=Array.from(a.querySelectorAll('img')).map(e=>[e.getAttribute('src')||'',e.alt||'',e.complete,e.naturalWidth]);
+                const toc=Array.from(document.querySelectorAll('.docs-toc-nav a')).map(e=>[e.getAttribute('href'),tx(e),!!document.getElementById(decodeURIComponent(e.hash.slice(1)))]);
+                const diagrams=Array.from(a.querySelectorAll('.mermaid-diagram')).map(e=>[!!e.querySelector('svg'),e.classList.contains('is-loading')]);
+                return {lang:document.documentElement.lang,text:tx(a),
+                  nodes:nodes.map(e=>[e.tagName,e.id||'',tx(e)]),
+                  links,images,toc,diagrams,mermaidErrors:Array.from(a.querySelectorAll('.mermaid-error')).map(tx),
+                  scroll:[c.scrollHeight,c.clientHeight,c.scrollWidth,c.clientWidth],
+                  root:[document.documentElement.scrollWidth,document.documentElement.clientWidth],
+                  fonts:document.fonts.status};
+              """)
+          # Browse only the loopback static docs application.
+          # Do not navigate external links or use application services.
+          options={"binary":os.environ["CHROME"],"args":[
+             "--headless=new","--window-size=1440,1000","--disable-background-networking",
+             "--disable-sync","--disable-component-update","--no-first-run",
+             "--disable-dev-shm-usage","--proxy-server=http://127.0.0.1:1",
+             "--proxy-bypass-list=localhost;127.0.0.1",
+             "--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"
+          ]}
+          server=subprocess.Popen([sys.executable,"-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(static)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+          driver=subprocess.Popen([os.environ["CD"],"--port="+str(driverport),"--allowed-ips=127.0.0.1"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+          all_snapshots={}
+          visual_missing=[]
+          totalfile=tmp/"image-bytes.txt"
+          namesfile=tmp/"image-names.json"
+          base_cap=96*1024
+          total_cap=int(1.5*1024*1024)
+          expected_frames=[rev+"-"+name+"-"+part for rev in ("baseline","candidate") for name in files for part in (("first","last") if rev=="baseline" else ("first","added","last"))]
+          special_frames={"candidate-cli.en.md-added","candidate-cli.zh.md-added"}
+          require(len(expected_frames)==10 and len(set(expected_frames))==10,"expected screenshot inventory")
+          def shot(session,call,name):
+              # Capture real viewport only, no DOM/CSS modification. Keep the
+              # aggregate cap, reserving 96 KiB for every remaining frame.
+              path="/session/"+session+"/goog/cdp/execute"
+              total=int(totalfile.read_text()) if totalfile.exists() else 0
+              seen=json.loads(namesfile.read_text()) if namesfile.exists() else []
+              require(len(seen)<len(expected_frames) and name==expected_frames[len(seen)],"unexpected screenshot order")
+              remaining=len(expected_frames)-len(seen)
+              surplus=total_cap-total-remaining*base_cap
+              require(surplus>=0,"screenshot budget reservation")
+              cap=base_cap
+              if name in special_frames:
+                  remaining_special=len(special_frames-set(seen))
+                  cap+=surplus//remaining_special
+              for quality in (75,60,45,35):
+                  b64=wd("POST",path,{"cmd":"Page.captureScreenshot","params":{"format":"jpeg","quality":quality,"fromSurface":True}})["data"]
+                  b=base64.b64decode(b64,validate=True)
+                  print("QA_IMG_ATTEMPT",name,"quality",quality,"bytes",len(b),"cap",cap,flush=True)
+                  if len(b)<=cap: break
+              else: raise RuntimeError("screenshot exceeds reserved budget "+name)
+              require(total+len(b)+(remaining-1)*base_cap<=total_cap,"screenshot aggregate cap; visual evidence HOLD")
+              totalfile.write_text(str(total+len(b)))
+              seen.append(name)
+              namesfile.write_text(json.dumps(seen))
+              chunks=[b64[i:i+1024] for i in range(0,len(b64),1024)]
+              print("QA_IMG_META",name,"image/jpeg",len(b),digest(b),len(chunks),json.dumps(call("return [innerWidth,innerHeight]")),"quality",quality,flush=True)
+              for i,part in enumerate(chunks,1):
+                  print("QA_IMG",name,f"{i}/{len(chunks)}",part,flush=True)
+          def clean_data(s):
+              # Mermaid SVG text/id generation is not stable; the separately
+              # checked SVG render state is the appropriate invariant.
+              return [(tag,ident,norm(t)) for tag,ident,t in s["nodes"] if not (tag=="PRE" and "mermaid" in t.lower())]
+          def structural(s):
+              return {"nodes":clean_data(s),"links":[(a,norm(b)) for a,b in s["links"]],
+                "images":[(a,b) for a,b,_,_ in s["images"]],
+                "toc":[(a,norm(b)) for a,b,_ in s["toc"]]}
+          def compare(name,old,new):
+              a=structural(old); b=structural(new)
+              require(sub(a["nodes"],b["nodes"]),name+": baseline nodes are not preserved in order")
+              added=[i for i,node in enumerate(b["nodes"]) if node[0]=="P" and node[2]==norm(expected[name][0])]
+              require(len(added)==1,name+": expected a single new paragraph")
+              require(b["nodes"][:added[0]]+b["nodes"][added[0]+1:]==a["nodes"],name+": unrelated semantic node changed")
+              for kind in ("links","images","toc"):
+                  require(a[kind]==b[kind],name+": "+kind+" changed")
+              require(all(complete and width for _,_,complete,width in old["images"]+new["images"]),name+" image load incomplete")
+              require(len(new["mermaidErrors"])<=len(old["mermaidErrors"]),name+" added Mermaid error")
+              require(sum(not good for good,loading in new["diagrams"])<=sum(not good for good,loading in old["diagrams"]),name+" added missing diagram")
+              require(new["root"][0]-new["root"][1]<=max(2,old["root"][0]-old["root"][1]),name+" new root horizontal overflow")
+              require(new["scroll"][2]-new["scroll"][3]<=max(2,old["scroll"][2]-old["scroll"][3]),name+" new article horizontal overflow")
+              require(all(norm(p) in norm(new["text"]) for p in expected[name]),name+" expected new text absent")
+              require(not all(norm(p) in norm(old["text"]) for p in expected[name]),name+" baseline negative control failed")
+          try:
+              wait(lambda:request(origin+"/docs/cli/"),"server")
+              print("QA_STATIC_LOCAL_READY",revision,flush=True)
+              wait(lambda:wd("GET","/status")["ready"],"driver")
+              for slug in ("cli",):
+                  require((static/"docs"/slug/"index.html").is_file(),"missing exported HTML "+slug)
+                  for lang in ("en","zh"): check_served(slug+"."+lang+".md")
+                  result=wd("POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"chrome","goog:chromeOptions":options}}})
+                  session=result["sessionId"]; prefix="/session/"+session
+                  def call(script,*args): return wd("POST",prefix+"/execute/sync",{"script":script,"args":list(args)})
+                  def click(css):
+                      el=wd("POST",prefix+"/element",{"using":"css selector","value":css})
+                      eid=el["element-6066-11e4-a52e-4f735466cecf"]
+                      wd("POST",prefix+"/element/"+eid+"/click",{})
+                  try:
+                      print("QA_NAVIGATE",revision,slug,flush=True)
+                      wd("POST",prefix+"/url",{"url":origin+"/docs/"+slug+"/"})
+                      for lang in ("en","zh"):
+                          name=slug+"."+lang+".md"
+                          if lang=="zh":
+                              click("header .nav-links [role='button'][aria-label='中文']")
+                          def ready():
+                              s=snapshot(call)
+                              if not s or s["lang"]!=("zh-CN" if lang=="zh" else "en") or len(s["text"])<100 or s["fonts"]!="loaded": return None
+                              if any(loading for good,loading in s["diagrams"]): return None
+                              if any(not completed for _,_,completed,_ in s["images"]): return None
+                              if lang=="zh":
+                                  # Locale runtime uses fetch. Require the actual
+                                  # zh resource plus predominantly Chinese text.
+                                  if not call("return performance.getEntriesByName(arguments[0]).some(e=>e.responseStatus===200 || (e.responseStatus===undefined&&e.decodedBodySize>0))",origin+"/docs/"+name): return None
+                                  if len(re.findall(r"[\u3400-\u9fff]",s["text"]))<30: return None
+                              if revision=="candidate" and not all(norm(p) in norm(s["text"]) for p in expected[name]): return None
+                              return s
+                          s=wait(ready,name)
+                          require(s["scroll"][0]>0 and s["scroll"][1]>0,"article viewport missing "+name)
+                          require(len(s["nodes"])>3 and len(s["toc"])>0,name+" article/TOC absent")
+                          # TOC's exact IDs may contain Unicode; use getElementById
+                          # rather than CSS escaping. Every href must resolve.
+                          require(all(x[2] for x in s["toc"]),name+" broken TOC target")
+                          # Check preserve/load state of every actual documentation image.
+                          for src,alt,complete,width in s["images"]:
+                              if not complete or not width:
+                                  if src.startswith("/") and not src.startswith("//") or src.startswith(origin+"/"):
+                                      raise AssertionError(name+" failed local image")
+                                  visual_missing.append((name,src))
+                          if revision=="candidate":
+                              old=json.loads((tmp/("baseline-"+name+".json")).read_text())
+                              compare(name,old,s)
+                          (tmp/(revision+"-"+name+".json")).write_text(json.dumps(s,ensure_ascii=False))
+                          all_snapshots[name]=s
+                          # Check real scroll progression and capture baseline
+                          # first viewport; candidate first, added paragraph, end.
+                          call("document.querySelector('.docs-content-scroll').scrollTop=0")
+                          wait(lambda:call("return document.querySelector('.docs-content-scroll').scrollTop<=2"),"top "+name)
+                          shot(session,call,revision+"-"+name+"-first")
+                          if revision=="candidate":
+                              key=expected[name][0]
+                              found=call("""
+                                const a=document.querySelector('article.docs-content'), c=document.querySelector('.docs-content-scroll');
+                                const n=x=>x.replace(/\s+/g,'');
+                                const e=Array.from(a.querySelectorAll('h1,h2,h3,h4,p')).find(e=>n(e.innerText).includes(n(arguments[0])));
+                                if(!e)return false;
+                                c.scrollTop+=e.getBoundingClientRect().top-c.getBoundingClientRect().top-70;
+                                return true;
+                              """,key)
+                              require(found,name+" new paragraph target not located")
+                              wait(lambda:call("""
+                                const a=document.querySelector('article.docs-content'),c=document.querySelector('.docs-content-scroll');
+                                const n=x=>x.replace(/\s+/g,'');const e=Array.from(a.querySelectorAll('h1,h2,h3,h4,p')).find(e=>n(e.innerText).includes(n(arguments[0])));
+                                if(!e)return false;const r=e.getBoundingClientRect(),v=c.getBoundingClientRect();
+                                return r.bottom>=v.top&&r.top<=v.bottom;
+                              """,key),"added paragraph in view "+name)
+                              shot(session,call,revision+"-"+name+"-added")
+                          # Scroll bottom, verify actual progression and final
+                          # semantic node viewport visibility, then capture.
+                          call("const c=document.querySelector('.docs-content-scroll');c.scrollTop=c.scrollHeight")
+                          wait(lambda:call("const c=document.querySelector('.docs-content-scroll');return c.scrollHeight-c.scrollTop-c.clientHeight<4"),"bottom "+name)
+                          require(call("""
+                            const a=document.querySelector('article.docs-content'),c=document.querySelector('.docs-content-scroll');
+                            const nodes=Array.from(a.querySelectorAll('p,li,table,pre,blockquote,img,h1,h2,h3,h4,h5,h6')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&(e.tagName==='IMG'||e.innerText?.trim())});
+                            const e=nodes[nodes.length-1];if(!e)return false;
+                            const r=e.getBoundingClientRect(),v=c.getBoundingClientRect();return r.bottom>=v.top&&r.top<=v.bottom;
+                          """), name+" final semantic content not visible")
+                          shot(session,call,revision+"-"+name+"-last")
+                          # Observe actual last TOC click, then first TOC click.
+                          # Do not navigate any external doc links.
+                          click(".docs-toc-nav a:last-child")
+                          wait(lambda:call("""
+                            const a=document.querySelector('.docs-toc-nav a:last-child');
+                            const e=document.getElementById(decodeURIComponent(a.hash.slice(1)));
+                            const c=document.querySelector('.docs-content-scroll');
+                            if(!e||!c)return false;
+                            const r=e.getBoundingClientRect(), v=c.getBoundingClientRect();
+                            return r.bottom>=v.top&&r.top<=v.bottom;
+                          """),name+" last TOC target not in view")
+                          click(".docs-toc-nav a:first-child")
+                          wait(lambda:call("""
+                            const a=document.querySelector('.docs-toc-nav a:first-child'); const e=document.getElementById(decodeURIComponent(a.hash.slice(1))); const c=document.querySelector('.docs-content-scroll'); if(!e||!c)return false; const r=e.getBoundingClientRect(),v=c.getBoundingClientRect();return r.bottom>=v.top&&r.top<=v.bottom;
+                          """),name+" first TOC target not in view")
+                          print("QA_PAGE",revision,name,"nodes",len(s["nodes"]),"links",len(s["links"]),"images",len(s["images"]),"toc",len(s["toc"]),"scroll",s["scroll"],"diagram_errors",len(s["mermaidErrors"]),"visible_text_sha256",digest(s["text"].encode()),flush=True)
+                      click("header .nav-links [role='button'][aria-label='EN']")
+                      wait(lambda:call("return document.documentElement.lang==='en'"),"switch back to English")
+                      wait(lambda: norm(snapshot(call)["text"])==norm(all_snapshots[slug+".en.md"]["text"]),"English text after switching back")
+                  finally:
+                      wd("DELETE",prefix)
+              require(set(all_snapshots)==set(files),"missing browser pages")
+          finally:
+              driver.terminate()
+              server.terminate()
+              driver.wait(timeout=10)
+              server.wait(timeout=10)
+          print("QA_RENDER_COMPLETE",revision,len(all_snapshots),flush=True)
+          missfile=tmp/"visual-missing.json"
+          prior=json.loads(missfile.read_text()) if missfile.exists() else []
+          prior.extend([[revision,name,src] for name,src in visual_missing])
+          missfile.write_text(json.dumps(prior))
+          if revision=="candidate":
+              require(json.loads(namesfile.read_text())==expected_frames,"incomplete screenshot inventory")
+              require(int(totalfile.read_text())<=total_cap,"screenshot aggregate cap")
+              print("QA_SCREENSHOT_BUDGET_COMPLETE",len(expected_frames),int(totalfile.read_text()),total_cap,flush=True)
+              if prior:
+                  print("QA_VISUAL_HOLD_PUBLIC_IMAGE_LOAD",len(prior),flush=True)
+                  for rev,name,src in prior:
+                      print("QA_IMAGE_UNAVAILABLE",rev,name,src[:200],flush=True)
+                  raise RuntimeError("DOM gate completed, but full image rendering not confirmed")
+              print("QA_IMAGE_LOAD_COMPLETE",flush=True)
+          PY
+          python3 "$QA_TMP/qa.py" source
+          pnpm --dir "$QA_UPSTREAM/website" install --frozen-lockfile
+          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
+          pnpm --dir "$QA_UPSTREAM/website" build
+          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
+          python3 "$QA_TMP/qa.py" baseline
+          # Restore only the disposable public baseline checkout after its build.
+          git -C "$QA_UPSTREAM" restore --source=HEAD --worktree -- .
+          rm -rf "$QA_UPSTREAM/website/.next" "$QA_UPSTREAM/website/out"
+          for name in cli.en.md cli.zh.md; do
+            cp "$QA_DIR/candidate/9230/$name" "$QA_UPSTREAM/website/public/docs/$name"
+          done
+          git -C "$QA_UPSTREAM" diff --name-only | sort | diff - <(printf '%s\n' website/public/docs/cli.en.md website/public/docs/cli.zh.md)
+          pnpm --dir "$QA_UPSTREAM/website" format:check
+          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
+          pnpm --dir "$QA_UPSTREAM/website" build
+          test "$(git -C "$QA_UPSTREAM" hash-object website/pnpm-lock.yaml)" = "$LOCK"
+          python3 "$QA_TMP/qa.py" candidate
+          printf '%s\n' 'DOM gate completed; visual approval is pending independent recovery and inspection of QA_IMG log frames.' >> "$GITHUB_STEP_SUMMARY"
